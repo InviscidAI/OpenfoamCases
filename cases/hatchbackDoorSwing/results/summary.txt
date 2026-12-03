@@ -1,0 +1,72 @@
+evenSwing: 501 monitor rows, 0.00012 to 60 s, 7462 time steps, 7183 s of wall time; the cabin starts with 38192.1 J above 310.93 K
+fastSlow: 496 monitor rows, 0.00012 to 60 s, 10467 time steps, 9747 s of wall time; the cabin starts with 38192.1 J above 310.93 K
+
+Head-height air, the mean of the five head boxes (20 x 24 x 20 cm at z 1.04-1.24 m), F; rows 1/2; the cabin's volume mean, F
+  t, s | evenSwing                          | fastSlow                          
+   0.5 | 114.53  119.68/111.11  cabin 118.55 | 114.94  119.52/111.89  cabin 117.82
+     1 | 112.02  119.68/106.91  cabin 117.92 | 117.75  119.36/116.67  cabin 117.63
+   2.4 | 116.64  117.62/115.98  cabin 117.56 | 117.19  115.06/118.61  cabin 116.70
+   4.8 | 115.41  117.13/114.26  cabin 116.30 | 115.62  114.96/116.07  cabin 115.34
+   7.2 | 113.43  115.07/112.34  cabin 115.28 | 114.99  114.02/115.64  cabin 114.34
+    12 | 113.07  115.81/111.23  cabin 113.74 | 113.00  111.87/113.75  cabin 112.90
+    24 | 110.35  112.23/109.10  cabin 111.40 | 110.90  109.80/111.63  cabin 111.23
+    30 | 108.17  112.49/105.28  cabin 110.59 | 109.07  108.53/109.43  cabin 110.83
+    36 | 109.42  111.42/108.10  cabin 110.39 | 110.50  109.50/111.17  cabin 110.69
+    48 | 108.98  110.82/107.75  cabin 109.93 | 110.26  109.14/111.01  cabin 110.51
+    60 | 108.82  110.61/107.63  cabin 109.70 | 110.30  109.21/111.02  cabin 110.44
+the heads' means (evenSwing - fastSlow, F) range from -6.53 to +7.12 from 0.125 s on, evenSwing the cooler at 81% of the monitor times; they cross 51 times, first at 0.485 s and last at 58.031 s
+averaged over the last 2.4 s swing, evenSwing - fastSlow: -1.42 F at 2.4 s, -0.21 F at 7.2 s, +0.36 F at 12 s, -0.41 F at 30 s, -1.20 F at 60 s; evenSwing is the cooler at every 0.125 s from 18.275 s to 60 s
+
+Each head box, F (1 front driver, 2 front passenger, 3 rear driver side, 4 rear middle, 5 rear passenger side)
+     3 | evenSwing 119.7/118.9/105.3/103.4/118.1 | fastSlow 117.9/115.3/109.7/111.0/112.4
+    10 | evenSwing 118.7/115.6/102.6/112.6/112.7 | fastSlow 113.2/111.8/106.0/108.4/108.1
+    30 | evenSwing 112.8/112.1/103.9/105.8/106.1 | fastSlow 109.1/107.9/110.0/109.1/109.2
+    60 | evenSwing 111.1/110.1/108.1/107.5/107.2 | fastSlow 110.6/107.9/111.1/110.9/111.1
+
+Outside air (the tracer) at the heads and in the cabin, % of the mass; the starting excess heat gone, %
+   0.5 | evenSwing  heads  26.6  cabin   5.9  gone   5.6 | fastSlow   heads  24.4  cabin   9.8  gone   9.2
+     3 | evenSwing  heads  34.1  cabin  15.7  gone  13.7 | fastSlow   heads  34.3  cabin  22.4  gone  18.9
+    10 | evenSwing  heads  41.3  cabin  36.2  gone  26.8 | fastSlow   heads  62.1  cabin  47.8  gone  33.5
+    30 | evenSwing  heads  78.9  cabin  73.0  gone  45.4 | fastSlow   heads  84.7  cabin  80.6  gone  44.1
+    60 | evenSwing  heads  92.5  cabin  91.7  gone  49.9 | fastSlow   heads  95.4  cabin  95.3  gone  46.1
+
+Gross volume each way through the openings, m3 a swing (trapezoidal over the monitor rows, every 0.125 s and at each swing's start)
+  run        swings phase    rearLeft in/out  doorAperture in/out
+  evenSwing  1      whole    0.3253/0.2185   0.3003/0.4074  
+  evenSwing  1      opening  0.3205/0.0023   0.0193/0.3371  
+  evenSwing  1      closing  0.0048/0.2163   0.2810/0.0703  
+  evenSwing  2-25   whole    0.3343/0.2177   0.3055/0.4285  
+  evenSwing  2-25   opening  0.3265/0.0026   0.0211/0.3479  
+  evenSwing  2-25   closing  0.0078/0.2151   0.2844/0.0806  
+  fastSlow   1      whole    0.3448/0.2811   0.5951/0.6453  
+  fastSlow   1      opening  0.3308/0.0022   0.0214/0.3359  
+  fastSlow   1      hold     0.0125/0.0192   0.1261/0.1198  
+  fastSlow   1      closing  0.0014/0.2597   0.4476/0.1896  
+  fastSlow   2-25   whole    0.3165/0.2878   0.5341/0.5700  
+  fastSlow   2-25   opening  0.2994/0.0032   0.0190/0.3159  
+  fastSlow   2-25   hold     0.0130/0.0184   0.1144/0.1104  
+  fastSlow   2-25   closing  0.0041/0.2662   0.4006/0.1437  
+
+Gross flow each way, L/s (in / out), the mean over each period
+  evenSwing     0-30   s  rearLeft 144/87, doorAperture 124/183; in all 268.2 L/s, 5.00 cabin volumes a minute
+  evenSwing     0-60   s  rearLeft 139/91, doorAperture 127/178; in all 266.3 L/s, 4.97 cabin volumes a minute
+  evenSwing    30-60   s  rearLeft 134/94, doorAperture 130/173; in all 264.5 L/s, 4.93 cabin volumes a minute
+  fastSlow      0-30   s  rearLeft 138/117, doorAperture 223/247; in all 361.2 L/s, 6.74 cabin volumes a minute
+  fastSlow      0-60   s  rearLeft 132/120, doorAperture 224/239; in all 355.9 L/s, 6.64 cabin volumes a minute
+  fastSlow     30-60   s  rearLeft 127/123, doorAperture 224/231; in all 350.6 L/s, 6.54 cabin volumes a minute
+
+Heat the hot surfaces gave the air over 0-60 s, kJ (dashboard, seats, the rest of the inside)
+  evenSwing  7.48, 21.43, 15.08; dashboard and seats 28.91; in all 43.99
+  fastSlow   10.76, 31.66, 21.76; dashboard and seats 42.42; in all 64.18
+
+The cabin's energy budget from the monitor's running sums: the change in the cabin air's enthalpy above 310.93 K against the hot surfaces' heat,
+the enthalpy advected through the openings and the heat diffused through their planes, kJ (pressure work and kinetic energy are not in it)
+  evenSwing  1-60 s: surfaces +43.86, advected -58.11, diffused -1.11; change in the air -15.70; residual -337.6 J, -2.20% of the net change, -0.327% of the throughput
+  evenSwing  1-30 s: surfaces +18.85, advected -32.17, diffused -0.52; change in the air -13.98; residual -143.1 J, -1.03% of the net change, -0.278% of the throughput
+  fastSlow   1-60 s: surfaces +63.90, advected -75.53, diffused -2.44; change in the air -13.75; residual +317.3 J, +2.26% of the net change, +0.224% of the throughput
+  fastSlow   1-30 s: surfaces +28.79, advected -40.74, diffused -1.22; change in the air -13.00; residual +170.1 J, +1.29% of the net change, +0.240% of the throughput
+
+evenSwing: the door's masked volume from 1 s 0.2150 to 0.2170 m3 (0.2160 shut); its largest angle 65.00 degrees, at 60 s 0.00; the time step at the monitor rows 4.67 to 18.14 ms
+evenSwing: hottest cabin air 333.12 K, coolest 310.91 K; the dashboard, seats and trim give 140.2, 400.2 and 291.4 W at 60 s; the fastest air 5.98 m/s
+fastSlow: the door's masked volume from 1 s 0.2150 to 0.2167 m3 (0.2160 shut); its largest angle 65.00 degrees, at 60 s 0.00; the time step at the monitor rows 1.56 to 21.47 ms
+fastSlow: hottest cabin air 332.48 K, coolest 310.79 K; the dashboard, seats and trim give 200.2, 448.0 and 303.4 W at 60 s; the fastest air 16.88 m/s

@@ -1,0 +1,77 @@
+{
+  "still": {
+    "end_time": 0.54,
+    "steps": 50.0,
+    "wall_s": 341.0,
+    "max_speed_recorded": 0.0003536491922366,
+    "pressure_solves": 200,
+    "pressure_1000": 23,
+    "pressure_100": 0,
+    "clean_end": true,
+    "passed": true
+  },
+  "doorMoves": {
+    "end_time": 0.18408199900717,
+    "steps": 50.0,
+    "wall_s": 64.0,
+    "max_speed_recorded": 9.6451464253354,
+    "pressure_solves": 200,
+    "pressure_1000": 0,
+    "pressure_100": 0,
+    "clean_end": true,
+    "step50_worst_error_percent": 0.5155652067295999,
+    "step50_mean_error_percent": 0.052014653151994605,
+    "step50_volume": 0.21657463451867,
+    "worst_cell": [
+      1.74,
+      0.9,
+      0.74
+    ],
+    "passed": true
+  },
+  "shutDoor": {
+    "end_time": 2.0,
+    "steps": 120.0,
+    "wall_s": 125.0,
+    "max_speed_recorded": 0.24186995198786,
+    "pressure_solves": 480,
+    "pressure_1000": 0,
+    "pressure_100": 0,
+    "clean_end": true,
+    "leakage": {
+      "in": {
+        "max_ratio": 0.0,
+        "mean_ratio": 0.0,
+        "door_Q_mean": 0.0,
+        "rearLeft_Q_mean": 0.006251070281235456
+      },
+      "out": {
+        "max_ratio": 0.02925599876958611,
+        "mean_ratio": 0.015689211501119724,
+        "door_Q_mean": 0.000101109155223525,
+        "rearLeft_Q_mean": 0.006434819142681611
+      }
+    },
+    "passed": false
+  },
+  "heatStart": {
+    "end_time": 0.29722499880385,
+    "steps": 50.0,
+    "wall_s": 63.0,
+    "max_speed_recorded": 4.704207955418,
+    "pressure_solves": 200,
+    "pressure_1000": 0,
+    "pressure_100": 0,
+    "clean_end": true,
+    "surface_W": {
+      "dashboard_W": 52.504886453355,
+      "seats_W": 63.048037768328,
+      "cabinInterior_W": 4.1818233785651
+    },
+    "deltaH_J": -802.2659762539988,
+    "rhs_J": -787.4403637743786,
+    "closure_error_percent": 1.8827600363991628,
+    "budget_passed": true,
+    "all_surfaces_positive": true
+  }
+}

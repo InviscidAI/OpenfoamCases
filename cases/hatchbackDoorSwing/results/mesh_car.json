@@ -1,0 +1,39 @@
+{
+  "cells": 285399,
+  "cabin_volume": 3.2160000000000006,
+  "cargo_volume": 0.7463680000000005,
+  "patch_areas": {
+    "ground": 63.4368,
+    "open": 177.2032,
+    "dashboard": 1.5775999999999994,
+    "seats": 6.188799999999999,
+    "cabinInterior": 12.555200000000003,
+    "bodyExterior": 28.782400000000003
+  },
+  "opening_areas": {
+    "rearLeft": 0.15680000000000005,
+    "doorAperture": 1.0752000000000004
+  },
+  "head_zones": {
+    "head1": {
+      "cells": 150,
+      "volume": 0.009599999999999994
+    },
+    "head2": {
+      "cells": 150,
+      "volume": 0.009599999999999997
+    },
+    "head3": {
+      "cells": 150,
+      "volume": 0.009599999999999987
+    },
+    "head4": {
+      "cells": 150,
+      "volume": 0.009599999999999997
+    },
+    "head5": {
+      "cells": 150,
+      "volume": 0.009599999999999989
+    }
+  }
+}

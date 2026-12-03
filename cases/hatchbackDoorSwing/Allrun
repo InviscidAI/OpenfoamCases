@@ -1,0 +1,61 @@
+#!/bin/bash
+# Fanning a hot compact hatchback's door in dead-still air, two ways: the rear-left window down
+# and the front passenger door swung to 65 degrees 25 times in 60 s, evenly (1.2 s open, 1.2 s
+# shut) or fast open, slow close (0.4 s open, 0.4 s held, 1.6 s shut). The cabin at 321.85 K
+# (119.7 F), outside at 310.93 K (100 F), the dashboard and seats held at 346.95 and 327.05 K
+# (164.8 and 129.0 F), no wind, 0-60 s from the moment the window opens and the door starts
+# (buoyantPimpleFoam, k-omega SST).
+#
+#   ./Allrun evenSwing|fastSlow [nProcs]
+#   ./Allrun --setup-only evenSwing|fastSlow [nProcs]
+#
+# evenSwing     theta(t) = (65/2)(1 - cos(2 pi t / 2.4)) degrees: 1.2 s open, 1.2 s shut.
+# fastSlow      each 2.4 s: open in 0.4 s, held at 65 degrees for 0.4 s, shut in 1.6 s, each
+#               stroke a half-cosine.
+#               In both the door, a drag term on the fixed mesh, starts and ends every swing shut
+#               and is shut at 60 s.
+# nProcs        MPI ranks; by default 4, what both solved runs used. Extra mpirun arguments
+#               (e.g. MPIRUN_ARGS="--cpu-set 0-3 --bind-to core") are passed through.
+# --setup-only  builds the mesh if needed, writes the run and its t = 0 planes, decomposes it
+#               and stops before the solve.
+#
+# The first call builds the one mesh both runs share in runs/mesh/car/ (scripts/build.py:
+# blockMesh, a serial castellated snappyHexMesh, then the car's solid cells cut out with topoSet
+# and subsetMesh, the patches, the openings' face zones and the head boxes, checkMesh).
+# scripts/run_case.py then writes runs/<run>/ (scripts/prepare.py), decomposes it by scotch and
+# solves it from 0 to 60 s. The door's drag term and the monitor (scripts/diagnostics.template)
+# are coded and compiled when the solve starts. When both runs have solved,
+# scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v buoyantPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}
+case "$run" in
+  evenSwing|fastSlow) nproc=${2:-4} ;;
+  *) echo "usage: $0 [--setup-only] evenSwing|fastSlow [nProcs]" >&2; exit 2 ;;
+esac
+
+# the background mesh and the run mesh
+if [ ! -f runs/mesh/car/mesh_arrays.npz ]; then
+  rm -rf runs/mesh
+  mkdir -p runs
+  (cd scripts && python3 build.py) > log.build 2>&1 || { echo "meshing failed, see log.build" >&2; exit 1; }
+  grep -h -E '^ +cells:|Mesh OK|Failed' runs/mesh/car/log.checkMesh
+fi
+
+r=runs/$run
+if $setupOnly; then
+  (cd scripts && python3 run_case.py "$run" --ranks "$nproc" --setup-only)
+  exit 0
+fi
+(cd scripts && python3 run_case.py "$run" --ranks "$nproc") > "log.$run" 2>&1 \
+  || { echo "$r: the solve failed, see log.$run and $r/log.buoyantPimpleFoam" >&2; exit 1; }
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.buoyantPimpleFoam" ] && grep -q '^End' "runs/$1/log.buoyantPimpleFoam"; }
+if solved evenSwing && solved fastSlow; then
+  python3 scripts/extract_results.py runs results
+fi
