@@ -1,0 +1,69 @@
+#!/bin/bash
+# A hot crew-cab pickup at 70 mph, the driver's window opened against all four: the cab's air at
+# 321.85 K (119.7 F) with the dashboard and seats held at 346.95 and 327.05 K (164.8 and 129.0 F),
+# outside at 310.93 K (100 F), the air and road at 31.29 m/s past the pickup, four seated people;
+# 0-8 s from the instant the windows open (rhoPimpleFoam, k-omega SST DDES, compressible).
+#
+#   ./Allrun prerun [nProcs]                      # the closed cab at speed: outside flow, 0-3 s
+#   ./Allrun driverWindow|fourWindows [nProcs]    # from the pre-run's last write, 0-8 s
+#   ./Allrun --setup-only <run> [nProcs]
+#
+# prerun        every window shut and the cab's air at the outside's temperature, all surfaces
+#               adiabatic, from uniform flow outside: develops the flow round the closed cab. By
+#               default 16 ranks and 3 s (PRERUN_END=1.5 for less). Keeps only its last write.
+# driverWindow  the front-left window open, the other three shut; Euler in time by default.
+# fourWindows   all four open; backward in time by default.
+#               SCHEME=Euler or SCHEME=backward overrides the run's default (see the README: the
+#               solved driverWindow run is Euler, the solved fourWindows run backward).
+# nProcs        MPI ranks; by default 16 for the pre-run and 8 for the others, what the solved runs
+#               used. Extra mpirun arguments (e.g. MPIRUN_ARGS="--cpu-set 0-7 --bind-to core") are
+#               passed through.
+# --setup-only  builds the mesh if needed, writes the run (and its t = 0 planes), decomposes it and
+#               stops before the solve.
+#
+# The first call builds the mesh and its three window variants in runs/mesh/ (scripts/build.py:
+# blockMesh, a serial castellated snappyHexMesh, the pickup's solid cells cut out with topoSet and
+# subsetMesh, the patches, zones and the glass baffles, checkMesh). scripts/run_case.py then writes
+# runs/<run>/ (scripts/prepare.py), decomposes it by scotch and solves it. The monitor
+# (scripts/diagnostics.template) is coded and compiled when the solve starts. When both window runs
+# have solved, scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v rhoPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+python3 -c "import numpy, pandas" 2> /dev/null || { echo "python3 needs NumPy and pandas" >&2; exit 1; }
+
+setupOnly=""
+if [ "${1:-}" = "--setup-only" ]; then setupOnly="--setup-only"; shift; fi
+run=${1:-}
+args=()
+case "$run" in
+  prerun) args+=(--ranks "${2:-16}" --end "${PRERUN_END:-3}") ;;
+  driverWindow|fourWindows)
+    args+=(--ranks "${2:-8}")
+    if [ -n "${SCHEME:-}" ]; then args+=(--scheme "$SCHEME"); fi
+    if [ ! -f runs/prerun/log.reconstructPar ]; then
+      echo "run ./Allrun prerun first: $run starts from the pre-run's last write" >&2; exit 2
+    fi ;;
+  *) echo "usage: $0 [--setup-only] prerun|driverWindow|fourWindows [nProcs]" >&2; exit 2 ;;
+esac
+
+# the mesh and its variants
+if [ ! -f runs/mesh/fourWindows/log.checkMesh ]; then
+  rm -rf runs/mesh
+  mkdir -p runs
+  (cd scripts && python3 build.py) > log.build 2>&1 || { echo "meshing failed, see log.build" >&2; exit 1; }
+  grep -h -E '^ +cells:|Mesh OK|Failed' runs/mesh/fourWindows/log.checkMesh
+fi
+
+r=runs/$run
+if [ -n "$setupOnly" ]; then
+  (cd scripts && python3 run_case.py "$run" "${args[@]}" --setup-only)
+  exit 0
+fi
+(cd scripts && python3 run_case.py "$run" "${args[@]}") > "log.$run" 2>&1 \
+  || { echo "$r: the solve failed, see log.$run and $r/log.rhoPimpleFoam" >&2; exit 1; }
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.rhoPimpleFoam" ] && grep -q '^End' "runs/$1/log.rhoPimpleFoam"; }
+if solved driverWindow && solved fourWindows; then
+  python3 scripts/extract_results.py runs results
+fi

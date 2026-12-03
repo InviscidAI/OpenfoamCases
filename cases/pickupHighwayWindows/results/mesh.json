@@ -1,0 +1,71 @@
+{
+  "cells": 320557,
+  "cabin_volume": 2.6159360000000005,
+  "cabin_with_reveals_volume": 2.884736,
+  "patch_areas": {
+    "inlet": 34.406400000000005,
+    "outlet": 34.406400000000005,
+    "sides": 177.76640000000003,
+    "top": 152.37120000000002,
+    "road": 151.5648,
+    "dashboard": 2.1119999999999997,
+    "seats": 5.062400000000002,
+    "occupants": 3.0784000000000002,
+    "cabinInterior": 12.254399999999993,
+    "bodyExterior": 51.239999999999995
+  },
+  "opening_areas": {
+    "frontLeft": 0.3648000000000011,
+    "frontLeftOuter": 0.3648000000000011,
+    "rearLeft": 0.28800000000000026,
+    "rearLeftOuter": 0.3071999999999999,
+    "frontRight": 0.3648000000000011,
+    "frontRightOuter": 0.3648000000000011,
+    "rearRight": 0.28800000000000026,
+    "rearRightOuter": 0.3071999999999999
+  },
+  "zones": {
+    "head1": {
+      "cells": 100,
+      "volume": 0.006399999999999997
+    },
+    "head2": {
+      "cells": 100,
+      "volume": 0.006399999999999995
+    },
+    "head3": {
+      "cells": 100,
+      "volume": 0.006400000000000006
+    },
+    "head4": {
+      "cells": 100,
+      "volume": 0.006400000000000007
+    },
+    "row1": {
+      "cells": 200,
+      "volume": 0.01279999999999999
+    },
+    "row2": {
+      "cells": 200,
+      "volume": 0.012800000000000014
+    },
+    "heads": {
+      "cells": 400,
+      "volume": 0.025600000000000005
+    },
+    "cabin": {
+      "cells": 58528,
+      "volume": 2.6159360000000005
+    },
+    "cabinWithReveals": {
+      "cells": 92128,
+      "volume": 2.884736
+    }
+  },
+  "bench_faces_moved_to_seats": {
+    "faces": 96,
+    "area_m2": 0.038399999999999324
+  },
+  "frontal_area_m2": 3.264,
+  "blockage": 0.09486607142857141
+}

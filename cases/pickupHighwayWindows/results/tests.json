@@ -1,0 +1,253 @@
+{
+ "what": "The solve's own checks before and around production, copied from its reports. Runs named here were solved with the scripts' settings except where a change is stated.",
+ "quiet_box": {
+  "what": "the pickup in still air, the cab at the outside's temperature, every window shut, 50 steps",
+  "steps": 50,
+  "fastest_air_m_s": 4.370943578148399e-12,
+  "passed": true
+ },
+ "prerun_stage1_slip_sides": {
+  "what": "1.5 s from uniform flow, every window shut, sides and top of the domain slip walls (dictionaries not shipped); ended with a regular acoustic ringing of the box, so it was continued in stage 2 with the open sides and top the scripts write",
+  "drag_by_quarter_second": [
+   {
+    "from_s": 0.25,
+    "to_s": 0.5,
+    "total_drag_N_mean": 1898,
+    "total_drag_N_std": 1226
+   },
+   {
+    "from_s": 0.5,
+    "to_s": 0.75,
+    "total_drag_N_mean": 1641,
+    "total_drag_N_std": 1078
+   },
+   {
+    "from_s": 0.75,
+    "to_s": 1,
+    "total_drag_N_mean": 1719,
+    "total_drag_N_std": 1043
+   },
+   {
+    "from_s": 1,
+    "to_s": 1.25,
+    "total_drag_N_mean": 1630,
+    "total_drag_N_std": 1126
+   },
+   {
+    "from_s": 1.25,
+    "to_s": 1.5,
+    "total_drag_N_mean": 1672,
+    "total_drag_N_std": 1062
+   }
+  ]
+ },
+ "prerun_stage2_open_sides": {
+  "what": "1.5 s more from stage 1's last write, the boundaries the scripts write; its last write is the outside flow at t = 0 of both window runs",
+  "drag_by_quarter_second": [
+   {
+    "from_s": 0.25,
+    "to_s": 0.5,
+    "total_drag_N_mean": 1502,
+    "total_drag_N_std": 104
+   },
+   {
+    "from_s": 0.5,
+    "to_s": 0.75,
+    "total_drag_N_mean": 1437,
+    "total_drag_N_std": 113
+   },
+   {
+    "from_s": 0.75,
+    "to_s": 1,
+    "total_drag_N_mean": 1449,
+    "total_drag_N_std": 57
+   },
+   {
+    "from_s": 1,
+    "to_s": 1.25,
+    "total_drag_N_mean": 1368,
+    "total_drag_N_std": 122
+   },
+   {
+    "from_s": 1.25,
+    "to_s": 1.5,
+    "total_drag_N_mean": 1506,
+    "total_drag_N_std": 103
+   }
+  ],
+  "pressure_drag_N_mean_1_to_1p25_s": 1349,
+  "pressure_drag_N_mean_1p25_to_1p5_s": 1487,
+  "shut_window_gross_flow_max_m3_s": {
+   "frontLeft": 6.042533476208101e-11,
+   "rearLeft": 3.6192476175616e-11,
+   "frontRight": 5.4911748815502e-11,
+   "rearRight": 4.6542404355301e-11
+  },
+  "turbulence_bounding_events": 0
+ },
+ "mass_budget_0_to_0p5_s": {
+  "what": "driver's window open (backward scheme), the cab with its reveals bounded by the outer window faces: mass stored against mass carried through",
+  "largest_miss_kg": 4.451221094235139e-06,
+  "largest_stored_kg": 0.008010943502371859,
+  "miss": 0.00056
+ },
+ "energy_budget_0p1_to_0p5_s": {
+  "what": "all four open (backward scheme), the complete compressible balance as in extract_results.py",
+  "enthalpy_change_J": -7361.9,
+  "complete_balance_J": -7353.5,
+  "miss": 0.00116,
+  "surfaces_plus_advection_only_miss": 0.022
+ },
+ "time_scheme_test": {
+  "what": "the first driverWindow run (backward) restarted from its own 4 s write, where the cab's standing acoustic mode had grown, on the same 8-rank partition, each copy changing one setting; the largest standard deviation of pressure over the five in-cab probes in each 0.025 s window, Pa (blank: the copy had stopped). Rule fixed beforehand: the change must bring the cab back to the four-window cab's 100-200 Pa and keep it there.",
+  "columns": [
+   "window_from_s",
+   "first_run",
+   "copy_unchanged",
+   "Euler",
+   "nOuterCorrectors_4",
+   "maxCo_0p5"
+  ],
+  "rows": [
+   [
+    4.0,
+    2802,
+    2796,
+    1224,
+    2591,
+    2755
+   ],
+   [
+    4.025,
+    3609,
+    3643,
+    80,
+    2696,
+    3486
+   ],
+   [
+    4.05,
+    3596,
+    3572,
+    55,
+    2211,
+    3328
+   ],
+   [
+    4.075,
+    2945,
+    2984,
+    17,
+    1522,
+    2669
+   ],
+   [
+    4.1,
+    3540,
+    3527,
+    13,
+    1484,
+    3229
+   ],
+   [
+    4.125,
+    3753,
+    3794,
+    59,
+    1506,
+    3257
+   ],
+   [
+    4.15,
+    2909,
+    2909,
+    36,
+    944,
+    2473
+   ],
+   [
+    4.175,
+    3112,
+    3079,
+    95,
+    752,
+    null
+   ],
+   [
+    4.2,
+    4016,
+    1832,
+    51,
+    993,
+    null
+   ],
+   [
+    4.225,
+    2888,
+    null,
+    7,
+    555,
+    null
+   ],
+   [
+    4.25,
+    2774,
+    null,
+    null,
+    521,
+    null
+   ],
+   [
+    4.275,
+    4066,
+    null,
+    null,
+    622,
+    null
+   ]
+  ],
+  "note": "copy_unchanged's 4.200 window holds only part of 0.025 s. Wall time per second of flow on 8 ranks: unchanged about 1,000 s, Euler about 1,200 s, 4 outer correctors about 2,000 s, maxCo 0.5 about 2,400 s."
+ },
+ "euler_against_backward_before_the_breakdown": {
+  "what": "driverWindow: the Euler re-solve against the first, backward run up to 1.25 s, while the first run was still sound (its in-cab pressure std 57-108 Pa over 0.25 s windows to 1.25 s)",
+  "outside_air_share_cab_with_reveals": {
+   "0.5": [
+    0.098,
+    0.101
+   ],
+   "1": [
+    0.19,
+    0.201
+   ],
+   "1.25": [
+    0.228,
+    0.244
+   ]
+  },
+  "window_gross_flow_outer_face_0p5_to_1p25_s_m3_s": {
+   "Euler": [
+    0.815,
+    0.819
+   ],
+   "backward": [
+    0.969,
+    0.973
+   ]
+  },
+  "back_seat_F": {
+   "0.5": [
+    117.56,
+    118.65
+   ],
+   "1": [
+    116.12,
+    115.86
+   ],
+   "1.25": [
+    115.72,
+    113.93
+   ]
+  },
+  "order": "each pair is [Euler, backward]; flows are [in, out]"
+ }
+}

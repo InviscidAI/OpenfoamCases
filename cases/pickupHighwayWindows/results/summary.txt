@@ -1,0 +1,44 @@
+Back seat (the two rear head boxes), F: instantaneous / mean over the last 0.25 s (the clip's number)
+time s   driverWindow        fourWindows
+  0.25    119.4 /  119.4      114.4 /  118.8
+   0.5    117.6 /  118.4      111.0 /  112.7
+     1    116.1 /  116.5      106.8 /  107.2
+     2    114.4 /  114.1      104.3 /  105.1
+     3    112.2 /  112.3      103.8 /  103.9
+     4    110.8 /  111.3      103.7 /  103.7
+     5    109.7 /  110.0      103.2 /  103.7
+     6    110.2 /  109.8      103.3 /  103.4
+     8    109.1 /  109.2      103.6 /  103.5
+
+Cab mean F and outside-air share of the cab / of the back seat
+  0.25    118.7 0.042/0.003    116.4 0.170/0.272
+   0.5    118.0 0.087/0.108    114.0 0.311/0.484
+     1    116.2 0.181/0.172    110.4 0.539/0.722
+     2    114.7 0.315/0.311    107.6 0.746/0.884
+     3    113.3 0.434/0.466    106.2 0.853/0.952
+     4    112.2 0.529/0.572    105.5 0.921/0.968
+     5    111.8 0.607/0.664    105.4 0.949/0.985
+     6    110.7 0.673/0.677    105.2 0.965/0.993
+     8    109.9 0.778/0.788    105.2 0.982/0.995
+
+== driverWindow
+gross flow 0.5-1.25 s, m3/s in/out: frontLeft 0.815/0.819, rearLeft 0.000/0.000, frontRight 0.000/0.000, rearRight 0.000/0.000
+gross flow 0.5-2 s, m3/s in/out: frontLeft 0.837/0.842, rearLeft 0.000/0.000, frontRight 0.000/0.000, rearRight 0.000/0.000
+gross flow 1-3 s, m3/s in/out: frontLeft 0.848/0.852, rearLeft 0.000/0.000, frontRight 0.000/0.000, rearRight 0.000/0.000
+gross flow 2-8 s, m3/s in/out: frontLeft 0.867/0.874, rearLeft 0.000/0.000, frontRight 0.000/0.000, rearRight 0.000/0.000
+energy 0.1-8 s: change -16051 J against -15996 J, miss 0.35%
+outside air: stored 2.476 kg against 2.435 kg carried in, miss 1.68%
+mixing line: lowest margin after 0.25 s -0.109 K at 0.350 s; at the end the cab 109.8 F against the line's 104.3 F
+in-cab pressure std over 0.25 s windows: 35-135 Pa; driver's ear 3-60 Hz rms 91.8 Pa, peaks 3.33 Hz 32.5 Pa, 8.83 Hz 27.3 Pa, 14 Hz 21.2 Pa, 5.5 Hz 19.4 Pa, 17.17 Hz 14.4 Pa
+22939 steps to 8 s, median step 0.350 ms, acoustic Courant number at most 9.3 in the cab and 9.3 at the windows
+
+== fourWindows
+gross flow 0.5-1.25 s, m3/s in/out: frontLeft 0.646/1.093, rearLeft 0.963/0.448, frontRight 0.665/1.188, rearRight 0.901/0.458
+gross flow 0.5-2 s, m3/s in/out: frontLeft 0.646/1.186, rearLeft 0.899/0.561, frontRight 0.692/1.128, rearRight 1.047/0.422
+gross flow 1-3 s, m3/s in/out: frontLeft 0.737/1.211, rearLeft 0.930/0.543, frontRight 0.678/1.158, rearRight 1.012/0.459
+gross flow 2-8 s, m3/s in/out: frontLeft 0.707/1.155, rearLeft 0.893/0.503, frontRight 0.752/1.185, rearRight 0.955/0.479
+energy 0.1-8 s: change -22355 J against -22247 J, miss 0.48%
+outside air: stored 3.144 kg against 3.096 kg carried in, miss 1.55%
+mixing line: lowest margin after 0.25 s +0.060 K at 0.264 s; at the end the cab 105.0 F against the line's 100.3 F
+in-cab pressure std over 0.25 s windows: 31-82 Pa; driver's ear 3-60 Hz rms 44.2 Pa, peaks 3.67 Hz 25.7 Pa, 7.17 Hz 13.2 Pa, 10.17 Hz 9.1 Pa, 12.83 Hz 6.6 Pa, 18.17 Hz 6.2 Pa
+23858 steps to 8 s, median step 0.335 ms, acoustic Courant number at most 9.4 in the cab and 9.4 at the windows
