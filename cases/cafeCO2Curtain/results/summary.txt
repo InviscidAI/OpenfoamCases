@@ -1,0 +1,60 @@
+cafeCO2Curtain: the solved runs (cloud study, 3-D half strip, 0.5 m between symmetry planes, 196,124 cells), both from rest to 60 s.
+Every extensive figure (kg, m3/s, W) is for the solved half strip; double it for the 1 m strip, one person wide.
+off: 3389 time steps, clean End at 30 s and at 60 s: True / True; most p_rgh iterations 12, none at the 100 cap; largest final p_rgh residual 1e-07; solver wall time 2989 s on 4 ranks
+on: 15120 time steps, clean End at 30 s and at 60 s: True / True; most p_rgh iterations 19, none at the 100 cap; largest final p_rgh residual 1e-07; solver wall time 16733 s on 4 ranks
+
+CO2 where the queue breathes (x 1.45-4.90 m, y 1.4-1.8 m), ppm: volume mean over the half strip (the clip's number) | the same over the mid-plane alone | the volume mean without the four breath zones
+  t, s |  off: volume  mid-plane  no-breath |  on: volume  mid-plane  no-breath
+     1 |         1108       1228       1093 |        1108       1228       1095
+     2 |         1123       1358       1096 |        1118       1315       1099
+     3 |         1136       1466       1105 |        1120       1391       1098
+     5 |         1138       1501       1115 |        1118       1372       1107
+    10 |         1017       1142       1008 |        1025       1078       1022
+    15 |          822        989        812 |        1010       1080       1006
+    20 |          729        911        715 |         985       1067        981
+    30 |          703       1189        678 |         947       1013        942
+    45 |          664       1166        627 |         891        951        888
+    60 |          645       1266        614 |         846        906        843
+
+Other regions, off / on: staff at head height (x 5.45-6.62, y 1.4-1.8), ankles by the door (x 0.12-3.0, y 0-0.3), under the ceiling (y 2.4-2.7), the whole café, ppm; the queue box's air temperature, C
+     1 | staff 1103/1103  ankles 1038/1025  ceiling 1091/1091  cafe 1089/1088  queue air 20.0/20.0 C
+     2 | staff 1114/1114  ankles 869/902  ceiling 1090/1090  cafe 1073/1076  queue air 20.1/20.1 C
+     3 | staff 1124/1124  ankles 722/927  ceiling 1088/1088  cafe 1048/1068  queue air 20.1/19.9 C
+     5 | staff 1144/1144  ankles 488/874  ceiling 1085/1085  cafe 993/1058  queue air 20.1/19.9 C
+    10 | staff 1149/1139  ankles 449/936  ceiling 1077/1080  cafe 877/1032  queue air 17.6/17.6 C
+    15 | staff 1056/1086  ankles 434/925  ceiling 1096/1046  cafe 810/1008  queue air 10.8/17.1 C
+    20 | staff 933/1051  ankles 430/899  ceiling 1105/1026  cafe 760/986  queue air 8.3/16.1 C
+    30 | staff 692/969  ankles 427/871  ceiling 1048/990  cafe 706/946  queue air 4.8/15.0 C
+    45 | staff 701/940  ankles 426/820  ceiling 1031/940  cafe 664/894  queue air 2.6/13.4 C
+    60 | staff 792/928  ankles 426/779  ceiling 1026/869  cafe 644/847  queue air 1.9/11.9 C
+
+Outdoor air in the café (x 0.12-6.62 m), kg, off / on, and the share the curtain kept out, 1 - M_on/M_off
+     1 | 0.056 / 0.077   kept out -37.4%
+     2 | 0.304 / 0.247   kept out 18.9%
+     3 | 0.673 / 0.364   kept out 45.8%
+     5 | 1.509 / 0.504   kept out 66.6%
+    10 | 3.242 / 0.875   kept out 73.0%
+    15 | 4.283 / 1.230   kept out 71.3%
+    20 | 5.082 / 1.566   kept out 69.2%
+    30 | 5.995 / 2.172   kept out 63.8%
+    45 | 6.801 / 3.000   kept out 55.9%
+    60 | 7.170 / 3.775   kept out 47.4%
+
+The share kept out three ways (results/effectiveness.csv): by the outdoor air in the café, by the heat lost through the door, by the net CO2 carried out
+    30 | 63.8%  63.8%  62.9%
+    45 | 55.9%  55.8%  55.2%
+    60 | 47.4%  47.3%  47.7%
+
+Budgets over 5-60 s, the closure residual as a share of the off run's door loss (heat) and net CO2 outflow (CO2):
+  off: heat 0.011%, CO2 0.88%
+  on: heat 0.139%, CO2 1.70%
+
+Gross flow through the door line (x = 0.06 m) each way, m3/s over the half strip, in / out; the neutral level, m; the jet's largest downward speed 15 cm above the floor, x -1.5 to 0.42 m, m/s (on)
+     1 | off 0.140/0.140 neutral 1.10 | on 0.333/0.332 neutral 0.46 jet 0.27
+     3 | off 0.337/0.337 neutral 1.12 | on 0.253/0.251 neutral 1.13 jet 1.34
+    10 | off 0.293/0.293 neutral 1.38 | on 0.235/0.234 neutral 0.15 jet 1.31
+    30 | off 0.097/0.097 neutral 1.64 | on 0.216/0.215 neutral 0.16 jet 1.39
+    60 | off 0.056/0.057 neutral 1.62 | on 0.213/0.212 neutral 0.21 jet 1.32
+
+The bodies' heat by wallHeatFlux, W (five half-bodies, 20 W each): off 100.01, 100.12, 100.00; on 100.05, 99.97, 100.00 at 1, 10 and 60 s
+The first (2-D) solve, for history: the curtain kept out 71% at 30 s and 58% at 60 s; queue CO2 off 991/558/628 and on 993/973/888 ppm at 10/30/60 s.

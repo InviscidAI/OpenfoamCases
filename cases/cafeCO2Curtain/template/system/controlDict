@@ -1,0 +1,20 @@
+FoamFile { version 2.0; format ascii; class dictionary; object controlDict; }
+application buoyantPimpleFoam; startFrom latestTime; startTime 0; stopAt endTime; endTime 60; deltaT 0.0000833333333333333; adjustTimeStep yes; maxCo 1; maxDeltaT .02; writeControl adjustableRunTime; writeInterval 10; purgeWrite 0; writeFormat binary; writePrecision 12; writeCompression on; timeFormat general; timePrecision 12; runTimeModifiable false; functions {
+ tracer {type scalarTransport; libs (solverFunctionObjects); field outdoor; phi phi; rho rho; alphaD 1.40845; alphaDt 1.0; executeControl timeStep; executeInterval 1; writeControl writeTime; }
+co2 {type scalarTransport; libs (solverFunctionObjects); field CO2; phi phi; rho rho; alphaD 1.40845; alphaDt 1.0; executeControl timeStep; executeInterval 1; writeControl writeTime; fvOptions { breathing_breath1 {type scalarSemiImplicitSource; selectionMode cellZone; cellZone breath1; volumeMode specific; sources { CO2 { explicit {type exprField; expression "rho * 1481.4814814815";} implicit 0; } } }
+breathing_breath2 {type scalarSemiImplicitSource; selectionMode cellZone; cellZone breath2; volumeMode specific; sources { CO2 { explicit {type exprField; expression "rho * 1481.4814814815";} implicit 0; } } }
+breathing_breath3 {type scalarSemiImplicitSource; selectionMode cellZone; cellZone breath3; volumeMode specific; sources { CO2 { explicit {type exprField; expression "rho * 1481.4814814815";} implicit 0; } } }
+breathing_breath4 {type scalarSemiImplicitSource; selectionMode cellZone; cellZone breath4; volumeMode specific; sources { CO2 { explicit {type exprField; expression "rho * 1481.4814814815";} implicit 0; } } }
+breathing_breathStaff {type scalarSemiImplicitSource; selectionMode cellZone; cellZone breathStaff; volumeMode specific; sources { CO2 { explicit {type exprField; expression "rho * 1481.4814814815";} implicit 0; } } }
+ventilation {type scalarSemiImplicitSource; selectionMode cellZone; cellZone cafe; volumeMode specific; sources { CO2 { explicit {type exprField; expression "rho * 1.0218277764452";} implicit {type exprField; expression "rho * -0.0023986567522188";} } } } } }
+bodyHeat {type wallHeatFlux; libs (fieldFunctionObjects); patches (person1 person2 person3 person4 staff1); executeControl timeStep; executeInterval 1; writeControl timeStep; writeInterval 1; log false;}
+ extrema {type fieldMinMax; libs (fieldFunctionObjects); fields (T outdoor CO2 U); mode component; location true; executeControl timeStep; executeInterval 1; writeControl timeStep; writeInterval 1; log false;}
+ planes {type surfaces; libs (sampling); executeControl timeStep; executeInterval 1; writeControl adjustableRunTime; writeInterval 0.125; surfaceFormat vtk; formatOptions {vtk {format binary; compression true;}} fields (T U outdoor CO2); surfaces {
+ section {type patch; patches (midPlane); interpolate true;}
+ sectionCells {type patch; patches (midPlane); interpolate false;}
+ } }
+
+gapPlanes {type surfaces; libs (sampling); executeControl timeStep; executeInterval 1; writeControl adjustableRunTime; writeInterval 0.5; surfaceFormat vtk; formatOptions {vtk {format binary; compression true;}} fields (T U outdoor CO2); surfaces {gap {type patch; patches (gapPlane); interpolate false;}}}
+#include "monitor"
+
+}

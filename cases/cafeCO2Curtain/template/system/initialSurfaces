@@ -1,0 +1,2 @@
+FoamFile { version 2.0; format ascii; class dictionary; object initialSurfaces; }
+functions { planes {type surfaces; libs (sampling); surfaceFormat vtk; fields (T U outdoor CO2); surfaces {section {type patch; patches (midPlane); interpolate true;} sectionCells {type patch; patches (midPlane); interpolate false;}}} gapPlanes {type surfaces; libs (sampling); surfaceFormat vtk; fields (T U outdoor CO2); surfaces {gap {type patch; patches (gapPlane); interpolate false;}}}}

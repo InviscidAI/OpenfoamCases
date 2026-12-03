@@ -1,0 +1,4 @@
+time_s,outdoor_air_kept_out,heat_loss_kept_out,CO2_net_outflow_kept_out
+30,0.637783,0.638264,0.629161
+45,0.558839,0.558247,0.552144
+60,0.473542,0.472638,0.476671

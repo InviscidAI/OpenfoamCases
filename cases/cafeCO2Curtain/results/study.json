@@ -1,0 +1,259 @@
+{
+ "subject": 82,
+ "rework": "3-D symmetric half of 1 m strip",
+ "solver": "OpenFOAM ESI v2512 buoyantPimpleFoam",
+ "half_strip_width_m": 0.5,
+ "initial_CO2_ppm": 1093,
+ "outside_CO2_ppm": 426,
+ "outside_T_K": 273.15,
+ "inside_T_K": 293.15,
+ "heat_total_W": 100,
+ "breathing_total_ppmm3s": 12.5,
+ "ventilation_m3s": 0.01875,
+ "mesh": {
+  "spacing_exceptions": "x adjacent ratios up to 2 only at x=0.12 and 0.13; z bands have prescribed 1/3/4 cells and ratios up to 1.5. x/y elsewhere <=1.15. Last negative x coordinate shifted to -0.0175 m to satisfy x=0 grading.",
+  "cells": 196124,
+  "patch_areas_m2": {
+   "curtainSlot": 0.03,
+   "curtainIntake": 0.10499999999999982,
+   "curtainBody": 0.2900000000000005,
+   "street": 3.0000000000000018,
+   "sky": 2.500000000000006,
+   "pavement": 2.500000000000006,
+   "shopfront": 1.9499999999999955,
+   "doorHead": 0.06000000000000004,
+   "frontInside": 0.1750000000000001,
+   "floor": 2.672499999999987,
+   "counter": 1.4000000000000004,
+   "ceiling": 3.249999999999979,
+   "backWall": 1.3500000000000019,
+   "midPlane": 44.44200000000004,
+   "gapPlane": 47.06699999999845,
+   "person1": 1.3799999999999981,
+   "person2": 1.3800000000000003,
+   "person3": 1.3800000000000003,
+   "person4": 1.3800000000000006,
+   "staff1": 1.3800000000000017
+  },
+  "zone_volumes_m3": {
+   "breath1": 0.001687499999999998,
+   "breath2": 0.001687499999999998,
+   "breath3": 0.001687499999999998,
+   "breath4": 0.001687500000000003,
+   "breathStaff": 0.0016874999999999933,
+   "cafe": 7.816875
+  },
+  "body_removed_volume_m3": {
+   "person1": 0.118125,
+   "person2": 0.118125,
+   "person3": 0.118125,
+   "person4": 0.118125,
+   "staff1": 0.118125
+  },
+  "faceZone_areas_m2": {
+   "door": 1.05,
+   "doorInner": 1.05,
+   "doorOuter": 1.05
+  },
+  "adjacent_ratios": {
+   "x": 1.9999999999999973,
+   "y": 1.135483870967733,
+   "z": 1.4999999999999998
+  },
+  "slot_min_cell_m": [
+   0.01999999999999999,
+   0.01571428571428557,
+   0.04999999999999999
+  ],
+  "slot_max_cell_m": [
+   0.020000000000000018,
+   0.017619047619047645,
+   0.075
+  ],
+  "doorway_min_cell_m": [
+   0.01999999999999999,
+   0.01562818628531648,
+   0.04999999999999999
+  ],
+  "doorway_max_cell_m": [
+   0.020000000000000004,
+   0.049518172629679835,
+   0.075
+  ],
+  "bodies_min_cell_m": [
+   0.03546865525808274,
+   0.01874999999999996,
+   0.04999999999999999
+  ],
+  "bodies_max_cell_m": [
+   0.05000000000000071,
+   0.049518172629679835,
+   0.075
+  ],
+  "breath_min_cell_m": [
+   0.04999999999999982,
+   0.02499999999999991,
+   0.075
+  ],
+  "breath_max_cell_m": [
+   0.050000000000000044,
+   0.025000000000000133,
+   0.075
+  ],
+  "body_patch_face_areas_m2": {
+   "person1": {
+    "front": 0.39375,
+    "back": 0.39375,
+    "side": 0.525,
+    "top": 0.0675,
+    "total": 1.38
+   },
+   "person2": {
+    "front": 0.39375,
+    "back": 0.39375,
+    "side": 0.525,
+    "top": 0.0675,
+    "total": 1.38
+   },
+   "person3": {
+    "front": 0.39375,
+    "back": 0.39375,
+    "side": 0.525,
+    "top": 0.0675,
+    "total": 1.38
+   },
+   "person4": {
+    "front": 0.39375,
+    "back": 0.39375,
+    "side": 0.525,
+    "top": 0.0675,
+    "total": 1.38
+   },
+   "staff1": {
+    "front": 0.39375,
+    "back": 0.39375,
+    "side": 0.525,
+    "top": 0.0675,
+    "total": 1.38
+   }
+  }
+ },
+ "effectiveness": [
+  {
+   "time_s": 30,
+   "outdoor_inventory_reduction": 0.6377826515329607,
+   "full_heat_loss_reduction": 0.6382641108589185,
+   "full_CO2_net_outflow_reduction": 0.629161280720711
+  },
+  {
+   "time_s": 45,
+   "outdoor_inventory_reduction": 0.5588389525548496,
+   "full_heat_loss_reduction": 0.5582474622160761,
+   "full_CO2_net_outflow_reduction": 0.5521438090343405
+  },
+  {
+   "time_s": 60,
+   "outdoor_inventory_reduction": 0.4735417714908806,
+   "full_heat_loss_reduction": 0.4726380182771699,
+   "full_CO2_net_outflow_reduction": 0.4766706329176207
+  }
+ ],
+ "queue_comparison": [
+  {
+   "time_s": 10,
+   "off_volume_ppm": 1017.0187909573798,
+   "on_volume_ppm": 1025.2054126008725,
+   "off_midplane_ppm": 1141.6633373213542,
+   "on_midplane_ppm": 1078.24753285875
+  },
+  {
+   "time_s": 30,
+   "off_volume_ppm": 702.5791343330242,
+   "on_volume_ppm": 947.3585468747457,
+   "off_midplane_ppm": 1188.8333433835417,
+   "on_midplane_ppm": 1013.0215889352396
+  },
+  {
+   "time_s": 60,
+   "off_volume_ppm": 644.8854406326567,
+   "on_volume_ppm": 845.9951233375031,
+   "off_midplane_ppm": 1266.4957157941667,
+   "on_midplane_ppm": 906.1302886659375
+  }
+ ],
+ "outdoor_inventory_1m_normalized_comparison": [
+  {
+   "time_s": 30,
+   "off_3d_outdoor_kg_per_m": 11.990926194213,
+   "off_2d_outdoor_kg_per_m": 14.67466190232,
+   "on_3d_outdoor_kg_per_m": 4.3433214917318,
+   "on_2d_outdoor_kg_per_m": 4.2547860275133
+  },
+  {
+   "time_s": 60,
+   "off_3d_outdoor_kg_per_m": 14.3400162217976,
+   "off_2d_outdoor_kg_per_m": 16.872781626533,
+   "on_3d_outdoor_kg_per_m": 7.5494195369196,
+   "on_2d_outdoor_kg_per_m": 7.1349394443429
+  }
+ ],
+ "budget_closure": {
+  "on": {
+   "heat_percent_of_off_loss": 0.13940843975647366,
+   "CO2_percent_of_off_outflow": 1.6998169964493548
+  },
+  "off": {
+   "heat_percent_of_off_loss": 0.01103478673997753,
+   "CO2_percent_of_off_outflow": 0.8799377051853087
+  }
+ },
+ "budget_2percent_pass": true,
+ "accounted_wall_s": 23321.80245125618,
+ "runs": {
+  "on": {
+   "end_flow_s": 60.0,
+   "numerical_validation": {
+    "steps": 15120,
+    "clean_End": true,
+    "pressure_solves": 60480,
+    "at_100_iterations": 0,
+    "at_1000_iterations": 0,
+    "max_iterations": 19,
+    "max_final_pressure_residual": 9.99952242614e-08,
+    "field_bounding_messages": 0,
+    "continuation_clean_End": true,
+    "continuation_pressure_iteration_limit_hits": 0,
+    "continuation_max_final_pressure_residual": 9.99969519744e-08
+   }
+  },
+  "off": {
+   "end_flow_s": 60.0,
+   "numerical_validation": {
+    "steps": 3389,
+    "clean_End": true,
+    "pressure_solves": 13556,
+    "at_100_iterations": 0,
+    "at_1000_iterations": 0,
+    "max_iterations": 12,
+    "max_final_pressure_residual": 9.99914115519e-08,
+    "field_bounding_messages": 0,
+    "continuation_clean_End": true,
+    "continuation_pressure_iteration_limit_hits": 0,
+    "continuation_max_final_pressure_residual": 9.99481608606e-08
+   }
+  }
+ },
+ "gate30": {
+  "E_outdoor_inventory_30": 0.6377826515329607,
+  "M_off_kg": 5.9954630971065,
+  "M_on_kg": 2.1716607458659,
+  "rates_since10_wall_s_per_flow_s": {
+   "on": 271.05,
+   "off": 58.6
+  },
+  "spent_s": 13601.676155259178,
+  "projected_total60_h": 6.525326709794216,
+  "projected_total45_h": 5.15178504312755,
+  "basis": "Each run own 10\u201330 s rate; includes controller-error reporting/export stage already spent. Resumes existing clean30 writes; no initial stages rerun."
+ }
+}

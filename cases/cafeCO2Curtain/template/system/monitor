@@ -1,0 +1,126 @@
+monitor
+{
+ type coded; libs (utilityFunctionObjects); name monitor;
+ executeControl timeStep; executeInterval 1; writeControl none;
+ codeInclude
+ #{
+ #include "fvCFD.H"
+ #include <fstream>
+ #include <iomanip>
+ #include <algorithm>
+ #include <array>
+ #};
+ codeExecute
+ #{
+ const fvMesh& m=mesh();
+ const auto& T=m.lookupObject<volScalarField>("T");
+ const auto& rho=m.lookupObject<volScalarField>("rho");
+ const auto& p=m.lookupObject<volScalarField>("p");
+ const auto& U=m.lookupObject<volVectorField>("U");
+ const auto& o=m.lookupObject<volScalarField>("outdoor");
+ const auto& C=m.lookupObject<volScalarField>("CO2");
+ const auto cf=fvc::interpolate(C);
+ const auto& phi=m.lookupObject<surfaceScalarField>("phi");
+ static scalarField cellDx(m.nCells(),0),cellDy(m.nCells(),0),cellDz(m.nCells(),0);static bool sized=false;
+ if(!sized){forAll(T,i){scalar ax=0,ay=0,az=0;for(label face:m.cells()[i]){ax=max(ax,mag(m.faceAreas()[face].x()));ay=max(ay,mag(m.faceAreas()[face].y()));az=max(az,mag(m.faceAreas()[face].z()));}cellDx[i]=m.V()[i]/max(ax,SMALL);cellDy[i]=m.V()[i]/max(ay,SMALL);cellDz[i]=m.V()[i]/max(az,SMALL);}sized=true;}
+ const auto tf=fvc::interpolate(T); const auto rf=fvc::interpolate(rho); const auto of=fvc::interpolate(o);
+ const auto uf=fvc::interpolate(U);
+ const auto fs=fvc::surfaceSum(mag(phi));
+ const auto& h=m.lookupObject<volScalarField>("h");
+ const auto& at=m.lookupObject<volScalarField>("alphat");
+ const auto& K=m.lookupObject<volScalarField>("K"); const auto kf=fvc::flux(phi,K,"div(phi,K)");
+ const auto hf=fvc::flux(phi,h,"div(phi,h)")+dimensionedScalar("href",h.dimensions(),0)*phi;
+ const auto cflux=fvc::flux(phi,C,"div(phi,CO2)");
+ const auto dc=-(fvc::interpolate(at)+dimensionedScalar("ac",at.dimensions(),1.40845*1.82e-5))*fvc::snGrad(C)*m.magSf();
+ const auto dh=-(fvc::interpolate(at)+dimensionedScalar("a",at.dimensions(),1.82e-5/.71))*fvc::snGrad(h)*m.magSf();
+ // Three door planes, street and sky: each carries volume, mass, sensible heat and tracer each way.
+ scalarList v(124,0);scalar lo=GREAT,hi=-GREAT,olo=GREAT,ohi=-GREAT,umax=0,jet=0;
+ vector clo(Zero),chi(Zero),cumax(Zero),cjet(Zero);
+ std::vector<std::pair<scalar,label>> co;
+ forAll(T,i){
+  const vector c=m.C()[i];scalar vol=m.V()[i];
+  if(T[i]<lo){lo=T[i];clo=c;}if(T[i]>hi){hi=T[i];chi=c;}
+  olo=min(olo,o[i]);ohi=max(ohi,o[i]);if(mag(U[i])>umax){umax=mag(U[i]);cumax=c;}
+  
+  auto frac=[&](scalar a,scalar b,scalar l,scalar r){return max(scalar(0),min(b,r)-max(a,l))/(b-a);};
+  auto roi=[&](scalar x0,scalar x1,scalar y0,scalar y1){return frac(c.x()-.5*cellDx[i],c.x()+.5*cellDx[i],x0,x1)*frac(c.y()-.5*cellDy[i],c.y()+.5*cellDy[i],y0,y1);};
+  scalar shop=roi(.12,6.62,0,2.7),near=roi(.12,4.85,0,2.7);
+  v[40]+=shop*rho[i]*o[i]*vol;v[41]+=near*rho[i]*o[i]*vol;v[42]+=shop*rho[i]*1005*(T[i]-293.15)*vol;v[43]+=shop*p[i]*vol;v[44]+=shop*rho[i]*vol;
+  scalar weights[4]={roi(.12,3,0,.3),roi(5.45,6.62,1.4,1.8),roi(1.45,4.90,1.4,1.8),shop};
+  for(label k=0;k<4;k++){v[45+2*k]+=weights[k]*T[i]*vol;v[46+2*k]+=weights[k]*vol;}
+  scalar wceil=roi(.12,6.62,2.4,2.7),wside=roi(-1.5,0,0,.15);
+  v[69]+=shop*rho[i]*K[i]*vol;v[70]+=shop*rho[i]*(-9.81*U[i].y())*vol;v[65]+=wceil*T[i]*vol;v[66]+=wceil*vol;v[67]+=wside*T[i]*vol;v[68]+=wside*vol;
+  scalar qb=roi(1.45,4.90,1.4,1.8),nb=qb;
+  for(scalar a:{1.75,2.75,3.75,4.75})nb-=roi(a,a+.15,1.5,1.65)*frac(c.z()-.5*cellDz[i],c.z()+.5*cellDz[i],0,.075);
+  scalar cw[6]={qb,nb,roi(5.45,6.62,1.4,1.8),roi(.12,3,0,.3),roi(.12,6.62,2.4,2.7),shop};
+  for(label q=0;q<6;q++){v[73+2*q]+=cw[q]*C[i]*vol;v[74+2*q]+=cw[q]*vol;}
+  v[85]+=shop*(C[i]-426)*vol;v[86]+=shop*.01875/7.816875*(C[i]-426)*vol;
+  if(m.cellZones().findZoneID("cafe")>=0){} // zones verified at build
+  co.push_back({.5*m.time().deltaTValue()*fs()[i]/(rho[i]*vol),i});
+ }
+ const scalar px[3]={.06,.12,0};
+ const scalar heights[]={0.009375,0.028124999999999997,0.046875,0.06562499999999999,0.084375,0.103125,0.121875,0.140625,0.159375,0.17812499999999998,0.196875,0.21562499999999998,0.234375,0.253125,0.271875,0.290625,0.31058450939959403,0.3329883876287347,0.3580002889739353,0.3859113438944016,0.41704308212484187,0.4517502383156078,0.4904237474262739,0.5335605012709753,0.5805679800366756,0.6295773600180428,0.6790955326477225,0.7286137052774022,0.7781318779070819,0.8276500505367617,0.8771682231664414,0.926686395796121,0.9762045684258006,1.0257227410554803,1.0752409136851602,1.1235981112626665,1.1701657355797508,1.2146576343120694,1.2557585384753907,1.2931674934386042,1.327252025776787,1.3583021373988684,1.38654907658028,1.4124999999999999,1.4375,1.4625,1.4875,1.5125,1.5375,1.5625,1.5875,1.6124999999999998,1.6375,1.6624999999999999,1.6875,1.7125,1.7375,1.7625,1.7875,1.812100284167074,1.8367784952972905,1.8620742647901012,1.8875292485482678,1.9130035310052655,1.9384778134622633,1.9639520959192611,1.989188275661769,2.013514720608185,2.036209128244841,2.056907069819254,2.0755549119520507,2.092185906857342};
+ scalarList profile(72,0);
+ auto add=[&](const vector& c,const vector& sf,scalar flux,scalar r,scalar temp,scalar out,scalar wt,scalar exact,scalar diff,scalar ux,scalar carbon,scalar cexact,scalar cdiff){
+  if(c.y()>2.1 || mag(sf.x())<SMALL)return;
+  for(label k=0;k<3;k++)if(mag(c.x()-px[k])<1e-8){
+   scalar a=wt*flux*(sf.x()>0?1:-1);label b=8*k+(a>=0?0:1);
+   if(k==0){label row=0;scalar dist=GREAT;forAll(profile,q)if(mag(heights[q]-c.y())<dist){dist=mag(heights[q]-c.y());row=q;}profile[row]+=wt*mag(sf.x())*ux;}
+   v[89+2*k+(a>=0?0:1)]+=mag(a)/r*carbon;
+   v[b]+=mag(a)/r;v[b+2]+=mag(a);v[b+4]+=mag(a)*1005*(temp-293.15);v[b+6]+=mag(a)*out;
+   if(k==1){v[87]+=wt*cexact/r*(sf.x()>0?1:-1);v[88]+=wt*cdiff/r*(sf.x()>0?1:-1);v[61]+=wt*exact*(sf.x()>0?1:-1);v[62]+=wt*diff*(sf.x()>0?1:-1);}
+  }
+ };
+ forAll(m.neighbour(),f){const vector pos=m.Cf()[f];if(mag(pos.x()-.12)<1e-8 && pos.y()<2.1 && mag(m.Sf()[f].x())>SMALL)v[71]+=kf()[f]*(m.Sf()[f].x()>0?1:-1);if(pos.x()>-1.5 && pos.x()<.42 && mag(pos.y()-.15)<1e-8 && -uf()[f].y()>jet){jet=-uf()[f].y();cjet=pos;}add(m.Cf()[f],m.Sf()[f],phi[f],rf()[f],tf()[f],of()[f],1,hf()[f],dh()[f],uf()[f].x(),cf()[f],cflux()[f],dc()[f]);}
+ forAll(m.boundary(),b){const auto& patch=m.boundary()[b];if(patch.type()=="empty")continue;
+  if(patch.coupled()){forAll(patch,j){const vector pos=m.Cf().boundaryField()[b][j];if(mag(pos.x()-.12)<1e-8 && pos.y()<2.1 && mag(m.Sf().boundaryField()[b][j].x())>SMALL)v[71]+=.5*kf().boundaryField()[b][j]*(m.Sf().boundaryField()[b][j].x()>0?1:-1);}forAll(patch,j)add(m.Cf().boundaryField()[b][j],m.Sf().boundaryField()[b][j],phi.boundaryField()[b][j],rf().boundaryField()[b][j],tf().boundaryField()[b][j],of().boundaryField()[b][j],.5,hf().boundaryField()[b][j],dh().boundaryField()[b][j],uf().boundaryField()[b][j].x(),cf().boundaryField()[b][j],cflux().boundaryField()[b][j],dc().boundaryField()[b][j]);continue;}
+  
+  if(patch.name()=="midPlane")forAll(patch,j){const vector c=m.Cf().boundaryField()[b][j];scalar dx=cellDx[patch.faceCells()[j]],dy=cellDy[patch.faceCells()[j]];
+   auto frac=[](scalar a,scalar b,scalar l,scalar r){return max(scalar(0),min(b,r)-max(a,l))/(b-a);};scalar wt=frac(c.x()-.5*dx,c.x()+.5*dx,1.45,4.90)*frac(c.y()-.5*dy,c.y()+.5*dy,1.4,1.8)*mag(m.Sf().boundaryField()[b][j]);v[116]+=wt*C.boundaryField()[b][j];v[117]+=wt;}
+  const wordList bodies({"person1","person2","person3","person4","staff1"});
+  forAll(bodies,k)if(patch.name()==bodies[k]){const volScalarField* wh=m.findObject<volScalarField>("wallHeatFlux");if(!wh)wh=m.findObject<volScalarField>("bodyHeat:wallHeatFlux");if(wh){forAll(patch,j)v[109+k]+=wh->boundaryField()[b][j]*mag(m.Sf().boundaryField()[b][j]);}else{forAll(patch,j)v[109+k]-=dh().boundaryField()[b][j];}}
+
+  label open=patch.name()=="street"?3:(patch.name()=="sky"?4:-1);
+  forAll(patch,j){scalar a=phi.boundaryField()[b][j],r=rho.boundaryField()[b][j],temp=T.boundaryField()[b][j],out=o.boundaryField()[b][j];
+   if(open>=0){v[89+2*open+(a<0?0:1)]+=mag(a)/r*C.boundaryField()[b][j];label base=8*open+(a<0?0:1);v[base]+=mag(a)/r;v[base+2]+=mag(a);v[base+4]+=mag(a)*1005*(temp-293.15);v[base+6]+=mag(a)*out;}
+   label k=patch.name()=="curtainSlot"?0:(patch.name()=="curtainIntake"?1:-1);
+   if(k>=0){v[101+k]+=a/r*C.boundaryField()[b][j];v[99]+=cflux().boundaryField()[b][j]/r;v[100]+=dc().boundaryField()[b][j]/r;v[72]+=kf().boundaryField()[b][j];v[53+4*k]+=a/r;v[54+4*k]+=a;v[55+4*k]+=a*temp;v[56+4*k]+=a*out;v[63]+=hf().boundaryField()[b][j];v[64]+=dh().boundaryField()[b][j];}
+  }
+ }
+ Pstream::listCombineReduce(v,plusEqOp<scalar>());
+ v[114]=v[109]+v[110]+v[111]+v[112]+v[113];
+ static scalar bh=0;bh+=m.time().deltaTValue()*v[114];v[115]=bh;
+ static scalar ci=0,ca=0,hd=0,ha=0,vi=0,uc=0;scalar dt=m.time().deltaTValue();ci+=dt*(v[87]+v[88]);ca+=dt*v[87];hd+=dt*(v[61]+v[62]);ha+=dt*v[61];vi+=dt*v[86];uc+=dt*(v[99]+v[100]);v[103]=ci;v[104]=ca;v[105]=hd;v[106]=ha;v[107]=vi;v[108]=uc;
+ Pstream::listCombineReduce(profile,plusEqOp<scalar>());
+ const scalar rowAreas[]={0.009375,0.009375,0.009374999999999998,0.009375000000000001,0.009375000000000001,0.009374999999999994,0.009375000000000008,0.009374999999999994,0.009374999999999994,0.009375000000000008,0.009374999999999994,0.009374999999999994,0.009375000000000008,0.00937499999999998,0.009375000000000022,0.009374999999999994,0.010584509399594016,0.011819368829546678,0.01319253251565397,0.014718522404812279,0.01641321582562802,0.0182939403651379,0.020379568745528237,0.022757185099173127,0.024250293666527256,0.024759086314839862,0.024759086314839807,0.024759086314839918,0.024759086314839807,0.024759086314839918,0.024759086314839807,0.024759086314839807,0.024759086314839807,0.024759086314839918,0.024759086314839918,0.023598111262666532,0.022969513054417523,0.0215223856779011,0.019578518485420138,0.017830436477793365,0.016254095860389506,0.014796015761691872,0.013450923419719873,0.012499999999999956,0.012500000000000067,0.012500000000000067,0.012499999999999956,0.012499999999999956,0.012500000000000067,0.012499999999999956,0.012499999999999956,0.012500000000000067,0.012499999999999956,0.012499999999999956,0.012500000000000067,0.012500000000000067,0.012499999999999956,0.012499999999999956,0.012500000000000067,0.012100284167073982,0.012577926963142638,0.012717842529667789,0.012737141228498894,0.012737141228498894,0.012737141228498894,0.012737141228498894,0.012499038514008909,0.011827406432407095,0.010867001204249105,0.009830940370163743,0.008816901762632945,0.00781409314265824};forAll(profile,q)profile[q]/=rowAreas[q];
+ scalar neutral=-1;label nCross=0;for(label q=1;q<profile.size();q++)if(profile[q]*profile[q-1]<0){scalar yy=heights[q-1]-profile[q-1]*(heights[q]-heights[q-1])/(profile[q]-profile[q-1]);if(neutral<0)neutral=yy;nCross++;}
+ scalar glo=lo,ghi=hi,gu=umax,gj=jet;
+ reduce(glo,minOp<scalar>());reduce(ghi,maxOp<scalar>());reduce(olo,minOp<scalar>());reduce(ohi,maxOp<scalar>());reduce(gu,maxOp<scalar>());reduce(gj,maxOp<scalar>());
+ if(lo!=glo)clo=Zero;if(hi!=ghi)chi=Zero;if(umax!=gu)cumax=Zero;if(jet!=gj)cjet=Zero;
+ // Tied extrema may have several locations; use one rank's location, not their sum.
+ List<vector> locs(Pstream::nProcs()*4,Zero);
+ locs[4*Pstream::myProcNo()]=lo==glo?clo:vector(GREAT,GREAT,GREAT);locs[4*Pstream::myProcNo()+1]=hi==ghi?chi:vector(GREAT,GREAT,GREAT);locs[4*Pstream::myProcNo()+2]=umax==gu?cumax:vector(GREAT,GREAT,GREAT);locs[4*Pstream::myProcNo()+3]=jet==gj?cjet:vector(GREAT,GREAT,GREAT);
+ Pstream::listCombineReduce(locs,plusEqOp<vector>());
+ static scalar nextDump=0;
+ bool dump=m.time().value()+1e-8>=nextDump || m.time().timeIndex()==50;
+ if(dump)nextDump=.125*(floor(m.time().value()/.125+1e-7)+1);
+ if(Pstream::master()){
+  fileName dir=m.time().globalPath()/"postProcessing/monitor";mkDir(dir);static bool first=!isFile(dir/"monitor.csv");
+  std::ofstream f((dir/"monitor.csv").c_str(),first?std::ios::out:std::ios::app);f<<std::setprecision(14);
+  if(first){f<<"time,dt,wall";const wordList names({"door","doorInner","doorOuter","street","sky"});forAll(names,k)for(const char* q:{"Qin_m3s","Qout_m3s","Min_kgs","Mout_kgs","Hin_W","Hout_W","Oin_kgs","Oout_kgs"})f<<','<<names[k]<<'_'<<q;
+   f<<",outdoorShop_kg,outdoorNear_kg,shopHeat_J,shopP_Pam3,shopMass_kg,ankleVT,ankleV,headAllVT,headAllV,headVT,headV,shopVT,shopV,slotQ_m3s,slotM_kgs,slotMT,slotMO,intakeQ_m3s,intakeM_kgs,intakeMT,intakeMO,innerExactH_W,innerDiffH_W,unitExactH_W,unitDiffH_W,ceilingVT,ceilingV,sidewalkVT,sidewalkV,shopK_J,shopGravity_W,innerK_W,unitK_W,queueVC,queueV,queueNoBreathVC,queueNoBreathV,staffVC,staffV,ankleVC,ankleV2,ceilingVC,ceilingV2,cafeVC,cafeV2,cafeExcess_ppmm3,ventilation_ppmm3s,innerExactC_ppmm3s,innerDiffC_ppmm3s,door_Cin,door_Cout,doorInner_Cin,doorInner_Cout,doorOuter_Cin,doorOuter_Cout,street_Cin,street_Cout,sky_Cin,sky_Cout,unitExactC,unitDiffC,slotQC,intakeQC,cumulativeInnerC,cumulativeInnerAdvC,cumulativeInnerH,cumulativeInnerAdvH,cumulativeVent,cumulativeUnitC,body1Heat_W,body2Heat_W,body3Heat_W,body4Heat_W,staffHeat_W,bodyHeat_W,cumulativeBodyHeat_J,midQueueAC,midQueueA,unused118,unused119,unused120,unused121,unused122,unused123,Tmin_K,Tmax_K,outdoorMin,outdoorMax,Umax_ms,jetDown_ms,TminX,TminY,TminZ,TmaxX,TmaxY,TmaxZ,UmaxX,UmaxY,UmaxZ,jetX,jetY,jetZ,neutral_m,neutralCrossings\n";}
+  f<<m.time().value()<<','<<m.time().deltaTValue()<<','<<m.time().elapsedClockTime();forAll(v,i)f<<','<<v[i];f<<','<<glo<<','<<ghi<<','<<olo<<','<<ohi<<','<<gu<<','<<gj;
+  for(label k=0;k<4;k++){vector pos(Zero);for(label r=0;r<Pstream::nProcs();r++)if(locs[4*r+k].x()<GREAT/2){pos=locs[4*r+k];break;}f<<','<<pos.x()<<','<<pos.y()<<','<<pos.z();}f<<','<<neutral<<','<<nCross<<'\n';first=false;
+ }
+ if(dump){
+  std::sort(co.begin(),co.end(),[](const auto&a,const auto&b){return a.first>b.first;});
+  List<scalarList> tops(Pstream::nProcs());scalarList top(12*11,0);
+  for(label k=0;k<12 && k<label(co.size());k++){label i=co[k].second;vector c=m.C()[i];scalar ax=0,ay=0,az=0;for(label face:m.cells()[i]){ax=max(ax,mag(m.faceAreas()[face].x()));ay=max(ay,mag(m.faceAreas()[face].y()));az=max(az,mag(m.faceAreas()[face].z()));}top[11*k]=co[k].first;top[11*k+1]=mag(U[i]);top[11*k+2]=c.x();top[11*k+3]=c.y();top[11*k+4]=m.V()[i]/max(ax,SMALL);top[11*k+5]=m.V()[i]/max(ay,SMALL);top[11*k+6]=U[i].x();top[11*k+7]=U[i].y();top[11*k+8]=c.z();top[11*k+9]=m.V()[i]/max(az,SMALL);top[11*k+10]=U[i].z();}
+  tops[Pstream::myProcNo()]=top;Pstream::gatherList(tops);
+  if(Pstream::master()){
+   std::vector<std::array<scalar,11>> rows;forAll(tops,r)for(label k=0;k<12;k++){std::array<scalar,11>a;for(label j=0;j<11;j++)a[j]=tops[r][11*k+j];rows.push_back(a);}std::sort(rows.begin(),rows.end(),[](const auto&a,const auto&b){return a[0]>b[0];});
+   fileName dir=m.time().globalPath()/"postProcessing/monitor";static bool first=!isFile(dir/"courant.csv");std::ofstream f((dir/"courant.csv").c_str(),first?std::ios::out:std::ios::app);if(first)f<<"time,rankOrder,Co,speed_ms,x_m,y_m,dx_m,dy_m,Ux_ms,Uy_ms,z_m,dz_m,Uz_ms\n";f<<std::setprecision(14);for(label k=0;k<12;k++){f<<m.time().value()<<','<<k+1;for(scalar a:rows[k])f<<','<<a;f<<'\n';}first=false;
+  }
+ }
+ #};
+}
