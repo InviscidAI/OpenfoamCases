@@ -1,0 +1,8 @@
+FoamFile { version 2.0; format ascii; class dictionary; object initialSurfaces; }
+libs ("libradLayerWall.so"); functions { planes {type surfaces; libs (sampling); writeControl timeStep; writeInterval 1; surfaceFormat vtk; formatOptions {vtk {format ascii;}} interpolate true; fields (T U qr); surfaces {
+head {type cuttingPlane; point (0 1.12 0); normal (0 1 0); interpolate true;}
+ankle {type cuttingPlane; point (0 0.075 0); normal (0 1 0); interpolate true;}
+section {type cuttingPlane; point (0 0 3.45); normal (0 0 1); interpolate true;}
+cross {type cuttingPlane; point (6.05 0 0); normal (1 0 0); interpolate true;}
+floor {type patch; patches (floor); interpolate false;} heater {type patch; patches (heater); interpolate false;}
+}}}

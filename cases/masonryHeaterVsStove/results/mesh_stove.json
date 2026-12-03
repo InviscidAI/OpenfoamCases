@@ -1,0 +1,201 @@
+{
+  "cells": 48744,
+  "volume_m3": 197.648,
+  "patches": {
+    "heater": {
+      "faces": 200,
+      "area_m2": 1.999999999999995,
+      "expected_m2": 2.0,
+      "cell_face_sizes_m": [
+        0.1
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    "intake": {
+      "faces": 4,
+      "area_m2": 0.040000000000000036,
+      "expected_m2": 0.04,
+      "cell_face_sizes_m": [
+        0.1
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    "windows": {
+      "faces": 349,
+      "area_m2": 13.959999999999999,
+      "expected_m2": 13.96,
+      "cell_face_sizes_m": [
+        0.2
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    "doors": {
+      "faces": 107,
+      "area_m2": 3.499999999999999,
+      "expected_m2": 3.5,
+      "cell_face_sizes_m": [
+        0.1,
+        0.2
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ],
+        [
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    "frontGap": {
+      "faces": 10,
+      "area_m2": 0.09999999999999998,
+      "expected_m2": 0.1,
+      "cell_face_sizes_m": [
+        0.1
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    "walls": {
+      "faces": 2212,
+      "area_m2": 69.63999999999999,
+      "expected_m2": 69.64000000000001,
+      "cell_face_sizes_m": [
+        0.1,
+        0.2
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ],
+        [
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    "floor": {
+      "faces": 7856,
+      "area_m2": 78.56000000000002,
+      "expected_m2": 78.56,
+      "cell_face_sizes_m": [
+        0.1
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    "ceiling": {
+      "faces": 2496,
+      "area_m2": 84.0,
+      "expected_m2": 84,
+      "cell_face_sizes_m": [
+        0.1,
+        0.2
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ],
+        [
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    "sofa": {
+      "faces": 314,
+      "area_m2": 6.680000000000001,
+      "expected_m2": 6.68,
+      "cell_face_sizes_m": [
+        0.1,
+        0.2
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ],
+        [
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    "table": {
+      "faces": 94,
+      "area_m2": 3.759999999999997,
+      "expected_m2": 3.76,
+      "cell_face_sizes_m": [
+        0.2
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    "counter": {
+      "faces": 340,
+      "area_m2": 7.9599999999999955,
+      "expected_m2": 7.96,
+      "cell_face_sizes_m": [
+        0.1,
+        0.2
+      ],
+      "adjacent_cell_dimensions_m": [
+        [
+          0.1,
+          0.1,
+          0.1
+        ],
+        [
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    }
+  }
+}

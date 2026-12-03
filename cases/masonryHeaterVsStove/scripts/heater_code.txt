@@ -1,0 +1,47 @@
+type codedFixedValue;
+value uniform @TS@;
+name heater88_@NAME@;
+codeInclude
+#{
+#include "turbulentFluidThermoModel.H"
+#include <fstream>
+#include <vector>
+#};
+codeOptions
+#{
+-I$(LIB_SRC)/finiteVolume/lnInclude -I$(LIB_SRC)/meshTools/lnInclude -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude -I$(LIB_SRC)/TurbulenceModels/turbulenceModels/lnInclude -I$(LIB_SRC)/TurbulenceModels/compressible/lnInclude -I$(LIB_SRC)/transportModels/compressible/lnInclude
+#};
+codeLibs
+#{
+-lfiniteVolume -lmeshTools -lfluidThermophysicalModels -lcompressibleTransportModels -lturbulenceModels -lcompressibleTurbulenceModels
+#};
+code
+#{
+static label lastIndex=-1; static scalar Ts=-1;
+const fvPatch& pp=this->patch();const fvMesh& m=pp.boundaryMesh().mesh();const label b=pp.index();
+if(Ts<0){ scalar n=this->size();reduce(n,sumOp<scalar>());Ts=gSum(scalarField(*this))/max(n,scalar(1)); }
+if(!m.foundObject<compressible::turbulenceModel>(turbulenceModel::propertiesName)){operator==(Ts);return;}
+if(!m.foundObject<volScalarField>("heaterMakeup")){
+ auto* f=new volScalarField(IOobject("heaterMakeup",m.time().timeName(),m,IOobject::NO_READ,IOobject::NO_WRITE),m,dimensionedScalar("zero",dimPower/dimVolume,0));f->store();
+}
+const label ti=m.time().timeIndex();
+if(ti!=lastIndex){
+ const scalar t=m.time().value(),dt=m.time().deltaTValue();
+ const auto& turb=m.lookupObject<compressible::turbulenceModel>(turbulenceModel::propertiesName);
+ const scalarField ke(turb.kappaEff(b)),tc(this->patchInternalField());const vectorField nf(pp.nf());
+ auto& src=const_cast<volScalarField&>(m.lookupObject<volScalarField>("heaterMakeup"));src.primitiveFieldRef()=0;
+ scalar conv=0,makeup=0,rad=0;
+ forAll(tc,i){scalar solved=ke[i]*(Ts-tc[i])*pp.deltaCoeffs()[i]*pp.magSf()[i];scalar d=max(Ts-tc[i],scalar(0));scalar hc=(nf[i].y()<-.9?1.52:1.31)*cbrt(d);scalar qm=max(scalar(0),hc*pp.magSf()[i]*d-solved);conv+=solved;makeup+=qm;src.primitiveFieldRef()[pp.faceCells()[i]]+=qm/m.V()[pp.faceCells()[i]];}
+ reduce(conv,sumOp<scalar>());reduce(makeup,sumOp<scalar>());
+ if(m.foundObject<volScalarField>("qr"))rad=-gSum(m.lookupObject<volScalarField>("qr").boundaryField()[b]*pp.magSf());
+ static std::vector<scalar> times,powers;
+ if(times.empty()){std::ifstream in("@CSV@");std::string line;std::getline(in,line);while(std::getline(in,line)){std::replace(line.begin(),line.end(),',',' ');std::istringstream st(line);scalar tt,ma,sw;st>>tt>>ma>>sw;times.push_back(tt);powers.push_back(@COL@);}}
+ const scalar pt=max(scalar(0),t-.5*dt);auto it=std::upper_bound(times.begin(),times.end(),pt);label j=max(label(0),min(label(times.size())-2,label(it-times.begin())-1));scalar power=powers[j]+(powers[j+1]-powers[j])*(pt-times[j])/(times[j+1]-times[j]);
+ scalar old=Ts;
+ if(@HELD@)Ts=@TS@;
+ else if(t>SMALL)Ts+=dt*(power-conv-makeup-rad)/@CAP@;
+ Info<<"heater88: t "<<t<<" dt "<<dt<<" Ts "<<Ts<<" TsOld "<<old<<" P "<<power<<" Qconv "<<conv<<" Qmakeup "<<makeup<<" Qrad "<<rad<<endl;
+ lastIndex=ti;
+}
+operator==(scalarField(this->size(),Ts));
+#};

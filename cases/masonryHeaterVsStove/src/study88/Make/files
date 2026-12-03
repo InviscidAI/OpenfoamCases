@@ -1,0 +1,3 @@
+study88.C
+
+LIB = $(FOAM_USER_LIBBIN)/libstudy88

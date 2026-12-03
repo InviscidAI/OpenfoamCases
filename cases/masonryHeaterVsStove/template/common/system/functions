@@ -1,0 +1,7 @@
+readOutdoor {type readFields; libs (fieldFunctionObjects); fields (Tout); readOnStart true;}
+wallHeatFlux {type wallHeatFlux; libs (fieldFunctionObjects); executeControl timeStep; executeInterval 1; writeControl none; log false;}
+metrics {type study88; libs ("libstudy88.so"); samples true; test false; steps 50;}
+abortNext {type abort; libs (utilityFunctionObjects); file "$FOAM_CASE/STOP_AT_NEXT_WRITE"; action nextWrite;}
+abortNow {type abort; libs (utilityFunctionObjects); file "$FOAM_CASE/STOP_NOW"; action writeNow;}
+
+writeOutdoor { type writeObjects; libs (utilityFunctionObjects); objects (Tout); writeOption anyWrite; writeControl writeTime; }

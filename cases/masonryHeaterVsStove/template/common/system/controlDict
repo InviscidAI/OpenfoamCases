@@ -1,0 +1,8 @@
+FoamFile { version 2.0; format ascii; class dictionary; object controlDict; }
+application buoyantPimpleFoam;
+libs ("libradLayerWall.so");
+startFrom startTime; startTime 0; stopAt endTime; endTime 29100;
+deltaT 0.005; adjustTimeStep yes; maxCo 2; maxDeltaT 0.5;
+writeControl adjustableRunTime; writeInterval 1800; purgeWrite 0;
+writeFormat binary; writeCompression on; writePrecision 12; timeFormat general; timePrecision 12; runTimeModifiable false;
+functions { #include "functions" }

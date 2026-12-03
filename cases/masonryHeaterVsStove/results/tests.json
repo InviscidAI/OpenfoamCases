@@ -1,0 +1,65 @@
+{
+  "stove": {
+    "steps": 50,
+    "last_time_s": 15.315385129237,
+    "last_dt_s": 0.49837604436492,
+    "intake_relative_error": 1.7769537286049797e-07,
+    "mass_budget_relative_error": 9.438229706352417e-08,
+    "mass_budget_max_relative_error": 1.594819380180208e-05,
+    "Tmin_K": 273.18029389842,
+    "Tmax_K": 289.50582541454,
+    "Umax_m_s": 0.17428303740496,
+    "heater_energy_relative_error": 2.267070917238072e-09,
+    "makeup_share_convection": 0.5818946204948412,
+    "timing": {
+      "with_radiation_mean_wall_s": 6.5,
+      "without_radiation_mean_wall_s": 0.1956521739130435,
+      "radiation_steps": 2,
+      "nonradiation_steps": 48,
+      "clock_resolution_s": 1
+    },
+    "leakage_against_mean_formula_relative_error": 9.5154423835897e-06,
+    "leakage_W_last": 556.975214340091,
+    "leakage_formula_W_last": 556.96991452496
+  },
+  "masonry": {
+    "steps": 50,
+    "last_time_s": 6.6119719969405,
+    "last_dt_s": 0.17015066679346,
+    "intake_relative_error": 7.628908572643311e-07,
+    "mass_budget_relative_error": 8.318039672094894e-08,
+    "mass_budget_max_relative_error": 1.2348333027875728e-05,
+    "Tmin_K": 269.04630943416,
+    "Tmax_K": 291.64795936543,
+    "Umax_m_s": 0.51453405058112,
+    "heater_energy_relative_error": 1.688869894393111e-09,
+    "makeup_share_convection": 0.7230380016645923,
+    "timing": {
+      "with_radiation_mean_wall_s": 7.0,
+      "without_radiation_mean_wall_s": 0.06521739130434782,
+      "radiation_steps": 2,
+      "nonradiation_steps": 48,
+      "clock_resolution_s": 1
+    },
+    "leakage_against_mean_formula_relative_error": 2.174000846721924e-05,
+    "leakage_W_last": 554.0789011917759,
+    "leakage_formula_W_last": 554.06685577364
+  },
+  "isolated_heat": {
+    "air_enthalpy_rise_J": 4035.1641394235194,
+    "convection_plus_makeup_J": 4035.557216020984,
+    "relative_error": 9.740330180529888e-05,
+    "makeup_volume_integral_min_W": 371.81489592525,
+    "makeup_source_balance_max_difference_W": 4.999947122996673e-10,
+    "Tmin_K": 289.14923400214,
+    "Tmax_K": 300.89032289423,
+    "heater_K": 343.15
+  },
+  "still_air": {
+    "steps": 50,
+    "Umax_m_s": 0.0001575128603422,
+    "last_time_s": 15.332852317991,
+    "wall_s": 339.0,
+    "pressure_solves_at_cap": true
+  }
+}

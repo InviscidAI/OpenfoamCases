@@ -1,0 +1,46 @@
+Masonry heater against steel wood stove: the same open-plan room from lighting, 0-29,100 s (8 h 05 min).
+From the monitors of the runs (src/study88), by scripts/extract_results.py. C and F.
+
+Seated-head zone (air 1.0-1.2 m above the floor, leaving out 1 m round the heater), volume-weighted mean,
+its p10-p90 spread, and the heater's mean surface temperature:
+   0.00 h   masonry  16.00 C ( 60.8 F, panel  61)   stove  16.00 C ( 60.8 F, panel  61)   stove - masonry  -0.00 K   spread 0.000 / 0.000 K   surface   31.4 /   18.1 C
+   0.25 h   masonry  14.50 C ( 58.1 F, panel  58)   stove  14.23 C ( 57.6 F, panel  58)   stove - masonry  -0.28 K   spread 0.127 / 0.082 K   surface   31.6 /   32.1 C
+   0.50 h   masonry  14.17 C ( 57.5 F, panel  58)   stove  13.90 C ( 57.0 F, panel  57)   stove - masonry  -0.27 K   spread 0.149 / 0.131 K   surface   32.2 /   72.4 C
+   1.00 h   masonry  14.01 C ( 57.2 F, panel  57)   stove  15.22 C ( 59.4 F, panel  59)   stove - masonry  +1.22 K   spread 0.183 / 0.255 K   surface   35.8 /  100.2 C
+   2.00 h   masonry  14.83 C ( 58.7 F, panel  59)   stove  17.75 C ( 64.0 F, panel  64)   stove - masonry  +2.93 K   spread 0.204 / 0.377 K   surface   46.8 /  142.7 C
+   3.00 h   masonry  16.64 C ( 62.0 F, panel  62)   stove  20.17 C ( 68.3 F, panel  68)   stove - masonry  +3.53 K   spread 0.311 / 0.357 K   surface   59.9 /  166.2 C
+   4.00 h   masonry  18.79 C ( 65.8 F, panel  66)   stove  22.33 C ( 72.2 F, panel  72)   stove - masonry  +3.54 K   spread 0.306 / 0.404 K   surface   69.1 /  180.4 C
+   5.00 h   masonry  20.28 C ( 68.5 F, panel  69)   stove  22.42 C ( 72.4 F, panel  72)   stove - masonry  +2.14 K   spread 0.222 / 0.339 K   surface   71.9 /  147.9 C
+   6.00 h   masonry  21.10 C ( 70.0 F, panel  70)   stove  21.11 C ( 70.0 F, panel  70)   stove - masonry  +0.01 K   spread 0.212 / 0.240 K   surface   71.9 /  116.4 C
+   7.00 h   masonry  21.52 C ( 70.7 F, panel  71)   stove  19.56 C ( 67.2 F, panel  67)   stove - masonry  -1.96 K   spread 0.232 / 0.196 K   surface   70.3 /   92.2 C
+   8.00 h   masonry  21.70 C ( 71.1 F, panel  71)   stove  18.11 C ( 64.6 F, panel  65)   stove - masonry  -3.59 K   spread 0.210 / 0.198 K   surface   67.9 /   74.2 C
+   8.08 h   masonry  21.71 C ( 71.1 F, panel  71)   stove  18.01 C ( 64.4 F, panel  64)   stove - masonry  -3.70 K   spread 0.203 / 0.237 K   surface   67.7 /   73.0 C
+
+The stove's head zone first leads the masonry heater's by 0.1 K at 40.0 min.
+After 5 h the masonry heater's head zone first leads at 6.00 h.
+Head zone first at 16.1 C: masonry 164 min, stove 87 min (first logged row at or above it).
+Head zone first at 18.0 C: masonry 215 min, stove 131 min (first logged row at or above it).
+Head zone first at 20.0 C: masonry 286 min, stove 176 min (first logged row at or above it).
+
+Heat into the room (solved convection, make-up convection, net radiation), trapezoids over the logged rows:
+  masonry 0-28800 s:  25.95 kWh (VTT curve  26.22): solved convection  3.66, make-up  6.86, radiation 15.43; radiant share 0.595, make-up share of convection 0.652
+  masonry 0-29100 s:  26.26 kWh (VTT curve  26.53): solved convection  3.71, make-up  6.93, radiation 15.61; radiant share 0.595, make-up share of convection 0.651
+  masonry combustion air out 188 kg, outdoor air in at the door's foot 188 kg; surface peak 72.1 C at 5.43 h; head zone 13.99 to 21.71 C
+  stove   0-28800 s:  25.97 kWh (VTT curve  26.16): solved convection  3.49, make-up  6.76, radiation 15.72; radiant share 0.605, make-up share of convection 0.659
+  stove   0-29100 s:  26.07 kWh (VTT curve  26.26): solved convection  3.52, make-up  6.78, radiation 15.78; radiant share 0.605, make-up share of convection 0.659
+  stove   combustion air out 95 kg, outdoor air in at the door's foot 94 kg; surface peak 184.1 C at 3.70 h; head zone 13.87 to 22.68 C
+
+Heater power at each hour (W): curve, solved convection + make-up, radiation, radiant share; leakage removed:
+  0 h   masonry  1011 |   78 +  308 |   618 | 0.62 |  555    stove    28 |    3 +    4 |    20 | 0.75 |  558
+  1 h   masonry  1403 |  214 +  318 |   810 | 0.60 |  518    stove  2194 |  245 +  663 |  1258 | 0.58 |  545
+  2 h   masonry  2305 |  351 +  552 |  1312 | 0.59 |  534    stove  3812 |  459 + 1080 |  2305 | 0.60 |  605
+  3 h   masonry  3429 |  513 +  859 |  1959 | 0.59 |  571    stove  4857 |  559 + 1337 |  3027 | 0.61 |  663
+  4 h   masonry  4146 |  588 + 1080 |  2440 | 0.59 |  629    stove  5538 |  657 + 1448 |  3505 | 0.62 |  715
+  5 h   masonry  4331 |  489 + 1272 |  2561 | 0.59 |  665    stove  3824 |  542 + 1006 |  2399 | 0.61 |  719
+  6 h   masonry  4234 |  539 + 1183 |  2520 | 0.59 |  685    stove  2518 |  483 +  576 |  1556 | 0.60 |  687
+  7 h   masonry  4007 |  596 + 1030 |  2396 | 0.60 |  695    stove  1692 |  370 +  360 |  1031 | 0.59 |  650
+  8 h   masonry  3728 |  636 +  876 |  2237 | 0.60 |  699    stove  1170 |  265 +  244 |   712 | 0.58 |  617
+
+Checks:
+  masonry 2861 monitor rows, 0.006-29100 s; coldest air after 5 s -4.47 C, warmest 39.06 C; air mass 231.67-237.70 kg; largest time step 0.330 s
+  stove   2861 monitor rows, 0.006-29100 s; coldest air after 5 s -0.03 C, warmest 59.31 C; air mass 232.50-239.62 kg; largest time step 0.500 s

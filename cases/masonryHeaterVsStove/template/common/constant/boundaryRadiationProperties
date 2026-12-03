@@ -1,0 +1,12 @@
+FoamFile { version 2.0; format ascii; class dictionary; object boundaryRadiationProperties; }
+heater {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+intake {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+windows {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+doors {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+frontGap {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+walls {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+floor {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+ceiling {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+sofa {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+table {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}
+counter {type lookup; emissivity 0.9; absorptivity 0.9; transmissivity 0;}

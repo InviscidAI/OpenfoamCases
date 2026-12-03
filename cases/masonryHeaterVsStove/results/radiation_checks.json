@@ -1,0 +1,60 @@
+{
+  "stove": {
+    "floor": {
+      "mean_ratio": 0.8619915709852638,
+      "model_W_m2": 121.47538757324219,
+      "exact_direct_W_m2": 140.92410142061456,
+      "includes_reflections": true
+    },
+    "sofa": {
+      "mean_ratio": 0.9959523290103696,
+      "model_W_m2": 32.57130813598633,
+      "exact_direct_W_m2": 32.70368188038768,
+      "includes_reflections": true
+    },
+    "patch_powers_W": {
+      "heater": -3207.5675518742955,
+      "intake": 0.24325713310824526,
+      "windows": 88.32434791695309,
+      "doors": 56.639865432708504,
+      "frontGap": 1.7412857367590504,
+      "walls": 653.9498158899919,
+      "floor": 1227.3798839798912,
+      "ceiling": 1065.439065371589,
+      "sofa": 45.44563294197182,
+      "table": 23.303328926395885,
+      "counter": 27.63925433829566
+    },
+    "closure_fraction": 0.005443942777269798,
+    "isothermal_max_abs_qr_W_m2": 3.2492462054278803e-09
+  },
+  "masonry": {
+    "floor": {
+      "mean_ratio": 0.8571084586069799,
+      "model_W_m2": 38.25657653808594,
+      "exact_direct_W_m2": 44.63446388134197,
+      "includes_reflections": true
+    },
+    "sofa": {
+      "mean_ratio": 1.031660466694492,
+      "model_W_m2": 21.40049934387207,
+      "exact_direct_W_m2": 20.74374276688209,
+      "includes_reflections": true
+    },
+    "patch_powers_W": {
+      "heater": -2640.770226986629,
+      "intake": 0.10222172176935351,
+      "windows": 89.59759810947926,
+      "doors": 47.77834353491606,
+      "frontGap": 1.7687290488153908,
+      "walls": 560.1350409738475,
+      "floor": 847.9269781679303,
+      "ceiling": 990.2599589320794,
+      "sofa": 37.64903404755289,
+      "table": 21.205335435928287,
+      "counter": 34.44899326415015
+    },
+    "closure_fraction": 0.003748146525210956,
+    "isothermal_max_abs_qr_W_m2": 1.3389687136822204e-09
+  }
+}
