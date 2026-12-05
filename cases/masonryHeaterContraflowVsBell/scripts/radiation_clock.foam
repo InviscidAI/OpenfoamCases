@@ -1,0 +1,28 @@
+radiationClock {
+ type coded; libs (utilityFunctionObjects); name heaterRadiationClock90; region gas;
+ executeControl timeStep; executeInterval 1; writeControl none;
+ codeOptions #{ -I$(LIB_SRC)/thermophysicalModels/radiation/lnInclude #};
+ codeLibs #{ -lradiationModels #};
+ codeInclude #{
+ #include "fvCFD.H"
+ #include "radiationModel.H"
+ #include <cmath>
+ #};
+ codeExecute #{
+ const fvMesh& m=mesh(); const scalar t=m.time().value();
+ static scalar next=1;
+ if(t+1e-9>=next){
+ auto& rad=const_cast<radiation::radiationModel&>(m.lookupObject<radiation::radiationModel>("radiationProperties"));
+ // Under-relax the gas-masonry wall's radiative flux at each update (omega 0.4): the interface face T is algebraic in qr,
+ // and with qr held for a second an update overshoots once 4 eps sigma T^3 exceeds the face's conductance.
+ static scalarField qrPrev; static bool haveQr=false; const scalar omega=0.4;
+ rad.calculate();
+ {auto& qrF=const_cast<volScalarField&>(m.lookupObject<volScalarField>("qr"));
+ const label qb=m.boundaryMesh().findPatchID("gas_to_masonry");
+ scalarField& qf=qrF.boundaryFieldRef()[qb];
+ if(haveQr) qf=omega*qf+(1-omega)*qrPrev; qrPrev=qf; haveQr=true;}
+ next=std::floor(t+1e-9)+1;
+ }
+ return true;
+ #};
+}

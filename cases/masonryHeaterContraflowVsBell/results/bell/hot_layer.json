@@ -1,0 +1,52 @@
+[
+  {
+    "time_s": 300.0,
+    "top_mean_K": 682.3881378173828,
+    "exit_K": 531.95192892668,
+    "midpoint_K": 607.1700333720314,
+    "hot_upper_pool_temperature_evidence": true,
+    "midpoint_crossing_height_m": 0.8222999349706868,
+    "hot_layer_depth_m": 0.8527000650293133,
+    "profile_definition": "horizontal means of bell chamber only: exclude shared firebox/slot, retain side spaces below y=.925; top mean over final 50 mm"
+  },
+  {
+    "time_s": 600.0,
+    "top_mean_K": 919.0280914306641,
+    "exit_K": 651.42772049052,
+    "midpoint_K": 785.227905960592,
+    "hot_upper_pool_temperature_evidence": true,
+    "midpoint_crossing_height_m": 0.8653109559718353,
+    "hot_layer_depth_m": 0.8096890440281648,
+    "profile_definition": "horizontal means of bell chamber only: exclude shared firebox/slot, retain side spaces below y=.925; top mean over final 50 mm"
+  },
+  {
+    "time_s": 1200.0,
+    "top_mean_K": 955.1236267089844,
+    "exit_K": 692.95260129241,
+    "midpoint_K": 824.0381140006972,
+    "hot_upper_pool_temperature_evidence": true,
+    "midpoint_crossing_height_m": 0.8628896333822815,
+    "hot_layer_depth_m": 0.8121103666177185,
+    "profile_definition": "horizontal means of bell chamber only: exclude shared firebox/slot, retain side spaces below y=.925; top mean over final 50 mm"
+  },
+  {
+    "time_s": 2400.0,
+    "top_mean_K": 1005.0589904785156,
+    "exit_K": 744.14220329914,
+    "midpoint_K": 874.6005968888278,
+    "hot_upper_pool_temperature_evidence": true,
+    "midpoint_crossing_height_m": 0.8540968164159215,
+    "hot_layer_depth_m": 0.8209031835840785,
+    "profile_definition": "horizontal means of bell chamber only: exclude shared firebox/slot, retain side spaces below y=.925; top mean over final 50 mm"
+  },
+  {
+    "time_s": 2700.0,
+    "top_mean_K": 1025.047348022461,
+    "exit_K": 753.70018863718,
+    "midpoint_K": 889.3737683298205,
+    "hot_upper_pool_temperature_evidence": true,
+    "midpoint_crossing_height_m": 0.8524662161310685,
+    "hot_layer_depth_m": 0.8225337838689315,
+    "profile_definition": "horizontal means of bell chamber only: exclude shared firebox/slot, retain side spaces below y=.925; top mean over final 50 mm"
+  }
+]

@@ -1,0 +1,153 @@
+{
+ "section": "parallel to the front face through the heater's middle; x from the left face, y up from the floor",
+ "outer_width": 1.1,
+ "height": 1.8,
+ "depth": 0.6,
+ "front_back_wall": 0.1,
+ "depth_inner": 0.39999999999999997,
+ "rho": 2000.0,
+ "heaters": {
+  "contraflow": {
+   "gas": {
+    "firebox": [
+     0.375,
+     0.725,
+     0.25,
+     0.8
+    ],
+    "gas_slot": [
+     0.5,
+     0.6,
+     0.8,
+     0.925
+    ],
+    "upper_chamber": [
+     0.375,
+     0.725,
+     0.925,
+     1.675
+    ],
+    "crossover_left": [
+     0.225,
+     0.375,
+     1.275,
+     1.675
+    ],
+    "crossover_right": [
+     0.725,
+     0.875,
+     1.275,
+     1.675
+    ],
+    "channel_left": [
+     0.1,
+     0.225,
+     0.125,
+     1.675
+    ],
+    "channel_right": [
+     0.875,
+     1.0,
+     0.125,
+     1.675
+    ]
+   },
+   "inlet": {
+    "grate": [
+     0.45,
+     0.65,
+     0.25,
+     0.25
+    ]
+   },
+   "outlet": {
+    "to_chimney_left": [
+     0.1,
+     0.225,
+     0.125,
+     0.125
+    ],
+    "to_chimney_right": [
+     0.875,
+     1.0,
+     0.125,
+     0.125
+    ]
+   },
+   "fire_zone": [
+    0.375,
+    0.725,
+    0.25,
+    0.6
+   ],
+   "gas_area_m2": 0.975,
+   "solid_section_m2": 1.005,
+   "mass_kg": 1596.0
+  },
+  "bell": {
+   "gas": {
+    "firebox": [
+     0.375,
+     0.725,
+     0.25,
+     0.8
+    ],
+    "gas_slot": [
+     0.5,
+     0.6,
+     0.8,
+     0.925
+    ],
+    "bell_top": [
+     0.1,
+     1.0,
+     0.925,
+     1.675
+    ],
+    "bell_side_left": [
+     0.1,
+     0.225,
+     0.125,
+     0.925
+    ],
+    "bell_side_right": [
+     0.875,
+     1.0,
+     0.125,
+     0.925
+    ]
+   },
+   "inlet": {
+    "grate": [
+     0.45,
+     0.65,
+     0.25,
+     0.25
+    ]
+   },
+   "outlet": {
+    "to_chimney_left": [
+     0.1,
+     0.225,
+     0.125,
+     0.125
+    ],
+    "to_chimney_right": [
+     0.875,
+     1.0,
+     0.125,
+     0.125
+    ]
+   },
+   "fire_zone": [
+    0.375,
+    0.725,
+    0.25,
+    0.6
+   ],
+   "gas_area_m2": 1.08,
+   "solid_section_m2": 0.9,
+   "mass_kg": 1512.0
+  }
+ }
+}

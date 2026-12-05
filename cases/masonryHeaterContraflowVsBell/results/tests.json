@@ -1,0 +1,89 @@
+{
+ "_note": "The study's checks on the 12.5 mm meshes, before production. source_test: the fire's two scalarSemiImplicitSource terms held at their peak for 20 steps of 0.01 s with flow, radiation and conduction off; the measured heating rate against the set W per metre. radiation_static: the gas held at 1,000 K and every boundary at 400 K, no flow, fvDOM converged; the radiation leaving through the boundaries (walls and the open grate and exits) against the gas's emission minus absorption. timestep_check: the bell from lighting with the fire held at its peak, maxCo 2 and one outer corrector (P, the production setting) against maxCo 1 and two outer correctors (B), means over 75-150 s.",
+ "source_test": {
+  "contraflow": {
+   "duration_s": 0.2,
+   "steps": 20,
+   "gas_delta_H_J": 16505.806,
+   "masonry_delta_H_J": 8887.7420000602,
+   "gas_measured_W": 82529.030000001,
+   "masonry_measured_W": 44438.710000301,
+   "gas_relative_error": 8.2156503822262e-15,
+   "masonry_relative_error": 6.7683636473248e-12
+  },
+  "bell": {
+   "duration_s": 0.2,
+   "steps": 20,
+   "gas_delta_H_J": 16505.806,
+   "masonry_delta_H_J": 8887.7420000602,
+   "gas_measured_W": 82529.030000001,
+   "masonry_measured_W": 44438.710000301,
+   "gas_relative_error": 8.2156503822262e-15,
+   "masonry_relative_error": 6.7683636473248e-12
+  }
+ },
+ "radiation_static": {
+  "contraflow": {
+   "emission_W": 69848.092618192,
+   "absorption_W": 8908.1492305538,
+   "boundary_net_W": 60908.025682658,
+   "coupled_wall_net_W": 58163.905163816,
+   "ports_net_W": 2744.1205188428,
+   "relative_error": 0.00052375672187746,
+   "channel_middle_wall_W_m2": 4448.1172068013,
+   "roof_middle_W_m2": 10678.082624075
+  },
+  "bell": {
+   "emission_W": 63327.122776427,
+   "absorption_W": 7911.316682663,
+   "boundary_net_W": 55277.018504553,
+   "coupled_wall_net_W": 52449.947183357,
+   "ports_net_W": 2827.0713211957,
+   "relative_error": 0.0025044765924022,
+   "channel_middle_wall_W_m2": 7624.438045425,
+   "roof_middle_W_m2": 9888.2291527055
+  }
+ },
+ "timestep_check": {
+  "P": {
+   "case": "tests/AB_P_bell",
+   "window_s": [
+    75,
+    150
+   ],
+   "wall_s_per_flow_s": 3.960103343325442,
+   "mean_dt_s": 0.006380877650847768,
+   "firebox_exit_K": 1145.9325187775253,
+   "exits_K": 635.1367079557396,
+   "masonry_heat_W": 57967.84336224792,
+   "max_Co": 2.0462769471518,
+   "max_Co_xy": [
+    0.54375,
+    1.25625
+   ]
+  },
+  "B": {
+   "case": "tests/AB_B_bell",
+   "window_s": [
+    75,
+    150
+   ],
+   "wall_s_per_flow_s": 6.960125358613842,
+   "mean_dt_s": 0.003234927839056314,
+   "firebox_exit_K": 1146.6413264982252,
+   "exits_K": 634.9132418235373,
+   "masonry_heat_W": 57997.788128220316,
+   "max_Co": 1.0122766567237,
+   "max_Co_xy": [
+    0.56875,
+    1.28125
+   ]
+  },
+  "differences": {
+   "firebox_exit_K": 0.7088077206999515,
+   "exits_K": 0.22346613220224754,
+   "masonry_heat_relative": 0.0005163087582960024
+  },
+  "one_outer_stands": true
+ }
+}

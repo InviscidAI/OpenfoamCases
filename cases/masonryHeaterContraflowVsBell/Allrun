@@ -1,0 +1,57 @@
+#!/bin/bash
+# Two masonry heaters of the same 1.10 x 0.60 x 1.80 m box, firebox, gas slot and firing: a contraflow
+# heater (the gas up into an upper chamber, over two inner walls and down two side channels to the
+# chimney) and a single bell (the same box without the two inner walls: one open chamber, the gas leaving
+# at its feet). A vertical 2-D section through each heater's middle, gas and masonry solved together
+# (chtMultiRegionFoam, k-omega SST with buoyancy, a grey radiating gas with fvDOM), from lighting.
+#
+#   ./Allrun [--setup-only] contraflow|bell [endTime [nProcs]]
+#
+# contraflow    0-3,600 s by default, what the solved run reached
+# bell          0-2,700 s by default, what the solved run reached (it was stopped there; see the README)
+# endTime       s of flow
+# nProcs        MPI ranks, default 4 (what both solved runs used, scotch decomposition, collated)
+# --setup-only  builds and checks the mesh, writes and decomposes the case and stops before the solve
+#
+# scripts/firing.py writes the firing table (runs/firing.csv); scripts/make_mesh.py builds the mesh in
+# runs/<heater> (blockMesh, topoSet, splitMeshRegions, createPatch, checkMesh); scripts/make_case.py
+# writes 0/, constant/ and system/ there. The monitor and the radiation clock are coded function objects
+# (scripts/metrics.foam, scripts/radiation_clock.foam) that OpenFOAM compiles on the first run. When both
+# runs have ended, scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v chtMultiRegionFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}
+case "$run" in
+  contraflow) end=${2:-3600} ;;
+  bell) end=${2:-2700} ;;
+  *) echo "usage: $0 [--setup-only] contraflow|bell [endTime [nProcs]]" >&2; exit 2 ;;
+esac
+nproc=${3:-4}
+
+r=runs/$run
+mkdir -p runs
+[ -f runs/firing.csv ] || python3 scripts/firing.py runs/firing.csv > /dev/null
+rm -rf "$r"
+python3 scripts/make_mesh.py "$run" "$r"
+python3 scripts/make_case.py "$run" "$r" runs/firing.csv "$nproc"
+sed -i -E "s/endTime [0-9.]+;/endTime $end;/" "$r/system/controlDict"
+(
+  cd "$r"
+  decomposePar -allRegions -fileHandler collated > log.decomposePar 2>&1
+)
+$setupOnly && { echo "set up, not solved: $r"; exit 0; }
+(
+  cd "$r"
+  mpirun -np "$nproc" chtMultiRegionFoam -parallel -fileHandler collated > log.chtMultiRegionFoam 2>&1
+  grep -q '^End' log.chtMultiRegionFoam || { echo "$r: the solve did not end, see log.chtMultiRegionFoam" >&2; exit 1; }
+)
+echo "solved: $r to $end s"
+ended() { [ -f "runs/$1/log.chtMultiRegionFoam" ] && grep -q '^End' "runs/$1/log.chtMultiRegionFoam"; }
+if ended contraflow && ended bell && python3 -c "import pandas" 2> /dev/null; then
+  python3 scripts/extract_results.py
+fi

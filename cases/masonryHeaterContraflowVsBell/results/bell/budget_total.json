@@ -1,0 +1,18 @@
+{
+  "start_s": 0,
+  "end_s": 2700.0,
+  "fire_gas_J": 198070107.78439,
+  "fire_lining_J": 106653138.65314,
+  "net_advective_J": 73496729.344138,
+  "delta_gas_H_J": 237643.57389800734,
+  "delta_masonry_H_J": 219109512.44536,
+  "wall_convection_J": 47875500.820289,
+  "wall_radiation_J": 68597962.662247,
+  "solid_interface_J": 115116079.86279,
+  "outer_loss_J": 2659706.5510328,
+  "opening_radiation_J": 7661227.7872186,
+  "gas_error": 0.03969438635524199,
+  "gas_error_including_openings": 0.0010150123047251924,
+  "masonry_error": 0.006083466185971905,
+  "masonry_error_solid_side": -2.1664990812395437e-09
+}

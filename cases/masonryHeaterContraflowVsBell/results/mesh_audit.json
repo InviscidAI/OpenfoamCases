@@ -1,0 +1,362 @@
+{
+  "bell": {
+    "spacing_m": 0.0125,
+    "regions": {
+      "gas": {
+        "cells": 6912,
+        "patches": {
+          "frontBack": {
+            "faces": 13824,
+            "area_m2": 2.1600000000003012,
+            "length_m": null
+          },
+          "gas_to_masonry": {
+            "faces": 632,
+            "area_m2": 7.9000000000000785,
+            "length_m": 7.9000000000000785
+          },
+          "grate": {
+            "faces": 16,
+            "area_m2": 0.2,
+            "length_m": 0.2
+          },
+          "exit_left": {
+            "faces": 10,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          },
+          "exit_right": {
+            "faces": 10,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          }
+        },
+        "zones": {
+          "gas": 6912,
+          "masonry": 0,
+          "rad_firebox": 1312,
+          "rad_top": 4320,
+          "rad_sides": 1280,
+          "fire_zone": 784
+        }
+      },
+      "masonry": {
+        "cells": 5760,
+        "patches": {
+          "outer": {
+            "faces": 376,
+            "area_m2": 4.7000000000000375,
+            "length_m": 4.7000000000000375
+          },
+          "floor": {
+            "faces": 88,
+            "area_m2": 1.1,
+            "length_m": 1.1
+          },
+          "frontBack": {
+            "faces": 11520,
+            "area_m2": 1.8000000000003444,
+            "length_m": null
+          },
+          "masonry_to_gas": {
+            "faces": 632,
+            "area_m2": 7.9000000000000785,
+            "length_m": 7.9000000000000785
+          },
+          "grate_seal": {
+            "faces": 16,
+            "area_m2": 0.2,
+            "length_m": 0.2
+          },
+          "exit_left_seal": {
+            "faces": 10,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          },
+          "exit_right_seal": {
+            "faces": 10,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          }
+        },
+        "zones": {
+          "gas": 0,
+          "masonry": 5760,
+          "lining": 272
+        }
+      }
+    },
+    "interface_expected_length_m": 7.8999999999999995,
+    "checkMesh_OK_count": 2
+  },
+  "bell_25mm": {
+    "spacing_m": 0.025,
+    "regions": {
+      "gas": {
+        "cells": 1728,
+        "patches": {
+          "frontBack": {
+            "faces": 3456,
+            "area_m2": 2.1600000000001076,
+            "length_m": null
+          },
+          "gas_to_masonry": {
+            "faces": 316,
+            "area_m2": 7.900000000000045,
+            "length_m": 7.900000000000045
+          },
+          "grate": {
+            "faces": 8,
+            "area_m2": 0.2,
+            "length_m": 0.2
+          },
+          "exit_left": {
+            "faces": 5,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          },
+          "exit_right": {
+            "faces": 5,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          }
+        },
+        "zones": {
+          "gas": 1728,
+          "masonry": 0,
+          "rad_firebox": 328,
+          "rad_top": 1080,
+          "rad_sides": 320,
+          "fire_zone": 196
+        }
+      },
+      "masonry": {
+        "cells": 1440,
+        "patches": {
+          "outer": {
+            "faces": 188,
+            "area_m2": 4.700000000000005,
+            "length_m": 4.700000000000005
+          },
+          "floor": {
+            "faces": 44,
+            "area_m2": 1.1,
+            "length_m": 1.1
+          },
+          "frontBack": {
+            "faces": 2880,
+            "area_m2": 1.8000000000001082,
+            "length_m": null
+          },
+          "masonry_to_gas": {
+            "faces": 316,
+            "area_m2": 7.900000000000045,
+            "length_m": 7.900000000000045
+          },
+          "grate_seal": {
+            "faces": 8,
+            "area_m2": 0.2,
+            "length_m": 0.2
+          },
+          "exit_left_seal": {
+            "faces": 5,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          },
+          "exit_right_seal": {
+            "faces": 5,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          }
+        },
+        "zones": {
+          "gas": 0,
+          "masonry": 1440,
+          "lining": 68
+        }
+      }
+    },
+    "interface_expected_length_m": 7.8999999999999995,
+    "checkMesh_OK_count": 2
+  },
+  "contraflow": {
+    "spacing_m": 0.0125,
+    "regions": {
+      "gas": {
+        "cells": 6240,
+        "patches": {
+          "frontBack": {
+            "faces": 12480,
+            "area_m2": 1.9500000000004214,
+            "length_m": null
+          },
+          "gas_to_masonry": {
+            "faces": 744,
+            "area_m2": 9.300000000000008,
+            "length_m": 9.300000000000008
+          },
+          "grate": {
+            "faces": 16,
+            "area_m2": 0.2,
+            "length_m": 0.2
+          },
+          "exit_left": {
+            "faces": 10,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          },
+          "exit_right": {
+            "faces": 10,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          }
+        },
+        "zones": {
+          "gas": 6240,
+          "masonry": 0,
+          "rad_firebox": 1312,
+          "rad_upper": 1680,
+          "rad_channels": 3248,
+          "fire_zone": 784
+        }
+      },
+      "masonry": {
+        "cells": 6432,
+        "patches": {
+          "outer": {
+            "faces": 376,
+            "area_m2": 4.7000000000000375,
+            "length_m": 4.7000000000000375
+          },
+          "floor": {
+            "faces": 88,
+            "area_m2": 1.1,
+            "length_m": 1.1
+          },
+          "frontBack": {
+            "faces": 12864,
+            "area_m2": 2.0100000000004377,
+            "length_m": null
+          },
+          "masonry_to_gas": {
+            "faces": 744,
+            "area_m2": 9.300000000000008,
+            "length_m": 9.300000000000008
+          },
+          "grate_seal": {
+            "faces": 16,
+            "area_m2": 0.2,
+            "length_m": 0.2
+          },
+          "exit_left_seal": {
+            "faces": 10,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          },
+          "exit_right_seal": {
+            "faces": 10,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          }
+        },
+        "zones": {
+          "gas": 0,
+          "masonry": 6432,
+          "lining": 272
+        }
+      }
+    },
+    "interface_expected_length_m": 9.3,
+    "checkMesh_OK_count": 2
+  },
+  "contraflow_25mm": {
+    "spacing_m": 0.025,
+    "regions": {
+      "gas": {
+        "cells": 1560,
+        "patches": {
+          "frontBack": {
+            "faces": 3120,
+            "area_m2": 1.950000000000132,
+            "length_m": null
+          },
+          "gas_to_masonry": {
+            "faces": 372,
+            "area_m2": 9.300000000000065,
+            "length_m": 9.300000000000065
+          },
+          "grate": {
+            "faces": 8,
+            "area_m2": 0.2,
+            "length_m": 0.2
+          },
+          "exit_left": {
+            "faces": 5,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          },
+          "exit_right": {
+            "faces": 5,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          }
+        },
+        "zones": {
+          "gas": 1560,
+          "masonry": 0,
+          "rad_firebox": 328,
+          "rad_upper": 420,
+          "rad_channels": 812,
+          "fire_zone": 196
+        }
+      },
+      "masonry": {
+        "cells": 1608,
+        "patches": {
+          "outer": {
+            "faces": 188,
+            "area_m2": 4.700000000000005,
+            "length_m": 4.700000000000005
+          },
+          "floor": {
+            "faces": 44,
+            "area_m2": 1.1,
+            "length_m": 1.1
+          },
+          "frontBack": {
+            "faces": 3216,
+            "area_m2": 2.0100000000001375,
+            "length_m": null
+          },
+          "masonry_to_gas": {
+            "faces": 372,
+            "area_m2": 9.300000000000065,
+            "length_m": 9.300000000000065
+          },
+          "grate_seal": {
+            "faces": 8,
+            "area_m2": 0.2,
+            "length_m": 0.2
+          },
+          "exit_left_seal": {
+            "faces": 5,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          },
+          "exit_right_seal": {
+            "faces": 5,
+            "area_m2": 0.125,
+            "length_m": 0.125
+          }
+        },
+        "zones": {
+          "gas": 0,
+          "masonry": 1608,
+          "lining": 68
+        }
+      }
+    },
+    "interface_expected_length_m": 9.3,
+    "checkMesh_OK_count": 2
+  }
+}

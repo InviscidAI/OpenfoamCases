@@ -1,0 +1,5 @@
+#!/bin/bash
+# Remove both runs (meshes, fields, monitors, compiled coded function objects) and the firing table; the
+# committed inputs, scripts and results stay.
+cd "${0%/*}" || exit 1
+rm -rf runs log.* scripts/__pycache__

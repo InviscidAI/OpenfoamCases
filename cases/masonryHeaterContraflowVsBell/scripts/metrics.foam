@@ -1,0 +1,132 @@
+metrics {
+ type coded; libs (utilityFunctionObjects); name heaterMetrics90;
+ region gas; executeControl timeStep; executeInterval 1; writeControl none;
+ codeOptions #{ -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude #};
+ codeLibs #{ -lfluidThermophysicalModels #};
+ codeInclude #{
+ #include "fvCFD.H"
+ #include "basicThermo.H"
+ #include <fstream>
+ #include <iomanip>
+ #include <vector>
+ #include <cmath>
+ #};
+ codeExecute #{
+ const fvMesh& g=mesh(); const Time& rt=g.time();
+ const fvMesh& s=rt.lookupObject<fvMesh>("masonry");
+ const auto& gt=g.lookupObject<basicThermo>("thermophysicalProperties");
+ const auto& st=s.lookupObject<basicThermo>("thermophysicalProperties");
+ const auto& T=gt.T(); const auto& h=gt.he(); const auto& Ts=st.T();
+ const auto& rho=g.lookupObject<volScalarField>("rho");
+ const auto& U=g.lookupObject<volVectorField>("U");
+ const auto& phi=g.lookupObject<surfaceScalarField>("phi");
+ const auto& qr=g.lookupObject<volScalarField>("qr");
+ const auto& at=g.lookupObject<volScalarField>("alphat");
+ auto ae=gt.alphaEff(at); auto sk=st.kappa();
+ volScalarField tr(IOobject("refTmetrics",rt.timeName(),g,IOobject::NO_READ,IOobject::NO_WRITE,false),g,dimensionedScalar(dimTemperature,291.15));
+ auto hr=gt.he(gt.p(),tr);
+ volScalarField trs(IOobject("refTsmetrics",rt.timeName(),s,IOobject::NO_READ,IOobject::NO_WRITE,false),s,dimensionedScalar(dimTemperature,291.15));
+ auto hrs=st.he(st.p(),trs); auto sr=st.rho();
+ const scalar t=rt.value(),dt=rt.deltaTValue();
+ scalar ramp=min(t/600.,scalar(1)); if(isFile(rt.globalPath()/"HELD_FIRE"))ramp=1;
+ std::vector<scalar> row; std::vector<std::string> names;
+ auto add=[&](const char* n,scalar v){names.push_back(n);row.push_back(v);};
+ add("t_s",t);add("dt_s",dt);add("wall_s",rt.elapsedClockTime());add("fire_gas_W_m",82529.03*ramp);add("fire_lining_W_m",44438.71*ramp);
+ scalar netH=0,exitT=0,exitM=0; scalar qports=0;
+ for(const word pn:wordList({"grate","exit_left","exit_right"})){
+ label b=g.boundaryMesh().findPatchID(pn);scalar m=0,mt=0,eh=0,aw=0;
+ forAll(phi.boundaryField()[b],i){scalar f=phi.boundaryField()[b][i];m+=f;mt+=max(f,scalar(0))*T.boundaryField()[b][i];aw+=max(f,scalar(0));eh+=f*(h.boundaryField()[b][i]-hr().boundaryField()[b][i]);}
+ for(scalar* v:{&m,&mt,&eh,&aw})reduce(*v,sumOp<scalar>());
+ add((pn+"_kg_s").c_str(),m);add((pn+"_T_K").c_str(),aw>SMALL?mt/aw:291.15);add((pn+"_enthalpy_W").c_str(),eh);
+ qports+=gSum(qr.boundaryField()[b]*g.magSf().boundaryField()[b]);netH+=eh;if(pn!="grate"){exitT+=mt;exitM+=aw;}
+ }
+ add("ports_radiation_W",qports);add("exits_T_K",exitT/max(exitM,SMALL));
+ auto tf=fvc::interpolate(T); auto hf=fvc::interpolate(h); scalar slotM=0,slotT=0;
+ forAll(g.Cf(),f){const vector& c=g.Cf()[f]; if(mag(c.y()-.925)<1e-7&&c.x()>.5&&c.x()<.6&&mag(g.Sf()[f].y())>SMALL){scalar mf=phi[f]*(g.Sf()[f].y()>0?1:-1);slotM+=mf;slotT+=mf*tf()[f];}}
+ forAll(g.boundary(),b)if(g.boundary()[b].coupled()&&g.boundaryMesh()[b].type()=="processor"){
+ forAll(g.Cf().boundaryField()[b],j){const vector& c=g.Cf().boundaryField()[b][j];const auto& sf=g.Sf().boundaryField()[b][j];if(mag(c.y()-.925)<1e-7&&c.x()>.5&&c.x()<.6&&mag(sf.y())>SMALL){scalar mf=.5*phi.boundaryField()[b][j]*(sf.y()>0?1:-1);slotM+=mf;slotT+=mf*tf().boundaryField()[b][j];}}}
+ reduce(slotM,sumOp<scalar>());reduce(slotT,sumOp<scalar>());add("slot_kg_s",slotM);add("slot_T_K",slotT/max(slotM,SMALL));
+ scalar qc[2]={0,0},qrad[2]={0,0};label b=g.boundaryMesh().findPatchID("gas_to_masonry");
+ scalarField hg=h.boundaryField()[b].snGrad();
+ forAll(hg,j){int k=g.Cf().boundaryField()[b][j].y()>.925?1:0;scalar A=g.magSf().boundaryField()[b][j];qc[k]-=ae().boundaryField()[b][j]*hg[j]*A;qrad[k]+=qr.boundaryField()[b][j]*A;}
+ for(int k=0;k<2;k++){reduce(qc[k],sumOp<scalar>());reduce(qrad[k],sumOp<scalar>());}
+ add("wall_conv_below_W",qc[0]);add("wall_conv_above_W",qc[1]);add("wall_rad_below_W",qrad[0]);add("wall_rad_above_W",qrad[1]);
+ // Field in physical sign: gas conduction outward; radiation is qr (outward).
+ if(!g.foundObject<volScalarField>("wallHeatFlux")){
+ auto* wh=new volScalarField(IOobject("wallHeatFlux",rt.timeName(),g,IOobject::NO_READ,IOobject::NO_WRITE),g,dimensionedScalar(dimMass/pow3(dimTime),0));wh->store();}
+ auto& wh=const_cast<volScalarField&>(g.lookupObject<volScalarField>("wallHeatFlux"));wh.boundaryFieldRef()[b]==-ae().boundaryField()[b]*hg;
+ scalar loss=0,solidIn=0;
+ forAll(s.boundary(),j){if(s.boundary()[j].name()=="outer")loss=-gSum(sk().boundaryField()[j]*Ts.boundaryField()[j].snGrad()*s.magSf().boundaryField()[j]);if(s.boundary()[j].name()=="masonry_to_gas")solidIn=gSum(sk().boundaryField()[j]*Ts.boundaryField()[j].snGrad()*s.magSf().boundaryField()[j]);}
+ add("outer_loss_W",loss);add("solid_interface_in_W",solidIn);
+ static scalar cumulative[10]={0,0,0,0,0,0,0,0,0,0};
+ static bool restored=false; if(!restored){std::ifstream in((rt.globalPath()/"metrics_restart.dat").c_str());if(in)for(int j=0;j<10;j++)in>>cumulative[j];restored=true;}
+ scalar powers[10]={82529.03*ramp,44438.71*ramp,netH,qc[0]+qc[1],qrad[0]+qrad[1],loss,solidIn,qc[1]+qrad[1],qc[0]+qrad[0],qports};
+ const char* inames[10]={"integral_fire_gas_J","integral_fire_lining_J","integral_net_advective_J","integral_conv_J","integral_rad_J","integral_loss_J","integral_solid_interface_J","integral_above_J","integral_below_J","integral_ports_radiation_J"};
+ for(int i=0;i<10;i++)cumulative[i]+=powers[i]*dt;
+ static scalar last=-GREAT;bool sample=last<0||std::floor((t+1e-8)/2.5)>std::floor((last+1e-8)/2.5)||rt.writeTime();last=t;
+ if(!sample)return true;
+ for(int i=0;i<10;i++)add(inames[i],cumulative[i]);
+ scalar Eg=gSum(rho.primitiveField()*(h.primitiveField()-hr().primitiveField())*g.V());scalar Es=gSum(sr().primitiveField()*(st.he().primitiveField()-hrs().primitiveField())*s.V());add("gas_H_J",Eg);add("masonry_H_J",Es);
+ scalar mx=-GREAT;vector loc(Zero);scalar meanS=gSum(Ts.primitiveField()*s.V())/gSum(s.V());
+ forAll(T,i)if(T[i]>mx){mx=T[i];loc=g.C()[i];}
+ scalar gmx=mx;reduce(gmx,maxOp<scalar>());label r=mx==gmx?Pstream::myProcNo():labelMax;reduce(r,minOp<label>());if(Pstream::myProcNo()!=r)loc=Zero;reduce(loc,sumOp<vector>());add("gas_max_K",gmx);add("gas_max_x",loc.x());add("gas_max_y",loc.y());
+ mx=-GREAT;forAll(Ts,i)if(Ts[i]>mx){mx=Ts[i];loc=s.C()[i];}gmx=mx;reduce(gmx,maxOp<scalar>());r=mx==gmx?Pstream::myProcNo():labelMax;reduce(r,minOp<label>());if(Pstream::myProcNo()!=r)loc=Zero;reduce(loc,sumOp<vector>());add("masonry_max_K",gmx);add("masonry_max_x",loc.x());add("masonry_max_y",loc.y());add("masonry_mean_K",meanS);
+ for(int part=0;part<9;part++){scalar v=0,a=0;forAll(T,i){const auto& c=g.C()[i];bool inside=false;if(part==0)inside=c.x()>.375&&c.x()<.725&&c.y()>.925&&c.y()<1.675;else {int side=(part-1)/4,level=(part-1)%4;inside=(side==0?c.x()>.1&&c.x()<.225:c.x()>.875&&c.x()<1.)&&c.y()>(level<3?.125+.4*level:1.275)&&c.y()<(level<2?.525+.4*level:level==2?1.275:1.675);}if(inside){v+=T[i]*g.V()[i];a+=g.V()[i];}}reduce(v,sumOp<scalar>());reduce(a,sumOp<scalar>());add((std::string("rect_")+std::to_string(part)+"_T_K").c_str(),v/max(a,SMALL));}
+ // Masonry-side surface temperature on each named gas rectangle, selected by interface face location.
+ bool bell=isFile(rt.globalPath()/"BELL");
+ if(!bell){
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.375-1e-8&&c.x()<=0.725+1e-8&&c.y()>=0.25-1e-8&&c.y()<=0.8+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("firebox_wall_mean_K",ts/max(area,SMALL));add("firebox_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.5-1e-8&&c.x()<=0.6+1e-8&&c.y()>=0.8-1e-8&&c.y()<=0.925+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("gas_slot_wall_mean_K",ts/max(area,SMALL));add("gas_slot_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.375-1e-8&&c.x()<=0.725+1e-8&&c.y()>=0.925-1e-8&&c.y()<=1.675+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("upper_chamber_wall_mean_K",ts/max(area,SMALL));add("upper_chamber_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.225-1e-8&&c.x()<=0.375+1e-8&&c.y()>=1.275-1e-8&&c.y()<=1.675+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("crossover_left_wall_mean_K",ts/max(area,SMALL));add("crossover_left_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.725-1e-8&&c.x()<=0.875+1e-8&&c.y()>=1.275-1e-8&&c.y()<=1.675+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("crossover_right_wall_mean_K",ts/max(area,SMALL));add("crossover_right_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.1-1e-8&&c.x()<=0.225+1e-8&&c.y()>=0.125-1e-8&&c.y()<=1.675+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("channel_left_wall_mean_K",ts/max(area,SMALL));add("channel_left_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.875-1e-8&&c.x()<=1.0+1e-8&&c.y()>=0.125-1e-8&&c.y()<=1.675+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("channel_right_wall_mean_K",ts/max(area,SMALL));add("channel_right_wall_max_K",wm);}
+ }
+ if(bell){
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.375-1e-8&&c.x()<=0.725+1e-8&&c.y()>=0.25-1e-8&&c.y()<=0.8+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("firebox_wall_mean_K",ts/max(area,SMALL));add("firebox_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.5-1e-8&&c.x()<=0.6+1e-8&&c.y()>=0.8-1e-8&&c.y()<=0.925+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("gas_slot_wall_mean_K",ts/max(area,SMALL));add("gas_slot_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.1-1e-8&&c.x()<=1.0+1e-8&&c.y()>=0.925-1e-8&&c.y()<=1.675+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("bell_top_wall_mean_K",ts/max(area,SMALL));add("bell_top_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.1-1e-8&&c.x()<=0.225+1e-8&&c.y()>=0.125-1e-8&&c.y()<=0.925+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("bell_side_left_wall_mean_K",ts/max(area,SMALL));add("bell_side_left_wall_max_K",wm);}
+ {scalar area=0,ts=0,wm=-GREAT; label wb=s.boundaryMesh().findPatchID("masonry_to_gas");
+ forAll(Ts.boundaryField()[wb],j){const vector& c=s.Cf().boundaryField()[wb][j];if(c.x()>=0.875-1e-8&&c.x()<=1.0+1e-8&&c.y()>=0.125-1e-8&&c.y()<=0.925+1e-8){scalar A=s.magSf().boundaryField()[wb][j];scalar tv=Ts.boundaryField()[wb][j];area+=A;ts+=A*tv;wm=max(wm,tv);}}
+ reduce(area,sumOp<scalar>());reduce(ts,sumOp<scalar>());reduce(wm,maxOp<scalar>());add("bell_side_right_wall_mean_K",ts/max(area,SMALL));add("bell_side_right_wall_max_K",wm);}
+ }
+ // Horizontal means at every 25 mm, sufficient to locate the hot-layer midpoint.
+ for(int level=0;level<30;level++){scalar v=0,a=0;forAll(T,i)if(g.C()[i].y()>.925+.025*level&&g.C()[i].y()<.95+.025*level){v+=T[i]*g.V()[i];a+=g.V()[i];}reduce(v,sumOp<scalar>());reduce(a,sumOp<scalar>());add((std::string("layer_")+std::to_string(level)+"_T_K").c_str(),v/max(a,SMALL));}
+ auto fs=fvc::surfaceSum(mag(phi));scalar com=-GREAT;vector cl(Zero);
+ forAll(T,i){scalar co=.5*dt*fs()[i]/(rho[i]*g.V()[i]);if(co>com){com=co;cl=g.C()[i];}}
+ scalar gcom=com;reduce(gcom,maxOp<scalar>());r=com==gcom?Pstream::myProcNo():labelMax;reduce(r,minOp<label>());if(Pstream::myProcNo()!=r)cl=Zero;reduce(cl,sumOp<vector>());add("Co_max",gcom);add("Co_x",cl.x());add("Co_y",cl.y());
+ {const label wb=s.boundaryMesh().findPatchID("masonry_to_gas"); const label gb=g.boundaryMesh().findPatchID("gas_to_masonry");
+ add("iface_masonry_face_min_K",gMin(Ts.boundaryField()[wb])); add("iface_masonry_face_max_K",gMax(Ts.boundaryField()[wb]));
+ add("iface_gas_face_min_K",gMin(T.boundaryField()[gb])); add("iface_gas_face_max_K",gMax(T.boundaryField()[gb]));
+ add("masonry_cell_min_K",gMin(Ts.primitiveField())); add("gas_cell_min_K",gMin(T.primitiveField()));}
+ if(sample&&Pstream::master()){
+ fileName outdir=rt.globalPath()/"postProcessing"/"metrics";mkDir(outdir);fileName file=outdir/"history.csv";bool exists=isFile(file);
+ std::ofstream out(file.c_str(),std::ios::app);out<<std::setprecision(14);if(!exists){for(unsigned i=0;i<names.size();i++){if(i)out<<',';out<<names[i];}out<<'\n';}for(unsigned i=0;i<row.size();i++){if(i)out<<',';out<<row[i];}out<<'\n';
+ }
+ return true;
+ #};
+}
