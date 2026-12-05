@@ -1,0 +1,5 @@
+#!/bin/bash
+# Remove both runs and the compiled boundary condition's build files; the committed inputs, scripts and
+# results stay. The compiled library in $FOAM_USER_LIBBIN stays too.
+cd "${0%/*}" || exit 1
+rm -rf runs log.* scripts/__pycache__ src/*/lnInclude src/*/Make/linux*

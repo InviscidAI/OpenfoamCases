@@ -1,0 +1,18 @@
+FoamFile { version 2.0; format ascii; class dictionary; object radiationProperties; }
+radiation on;
+radiationModel fvDOM;
+fvDOMCoeffs { nPhi 8; nTheta 0; maxIter 3; tolerance 1e-3; }
+solverFreq 10;
+absorptionEmissionModel multiBandZoneAbsorptionEmission;
+multiBandZoneAbsorptionEmissionCoeffs
+{
+ absorptivity (0);
+ emissivity (0);
+ zones
+ {
+  absorptivity ("tree" (2.68));
+  emissivity ("tree" (2.68));
+ }
+}
+scatterModel none;
+sootModel none;

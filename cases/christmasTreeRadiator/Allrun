@@ -1,0 +1,66 @@
+#!/bin/bash
+# A real cut Christmas tree, 2 m tall and 2 m wide, in a living room heated by a radiator under a tall window
+# with 0 C outside: the tree's stand just in front of the radiator, so the canopy stands over the panel and
+# against the window wall, or the same tree across the room by the inner wall. A vertical 2-D section of the
+# room, 5.0 m by 2.5 m, from the radiator being switched on in still air at 16 C to 300 s (buoyantPimpleFoam,
+# k-omega SST with buoyancy, fvDOM radiation), the tree a porous zone that drags on the air and absorbs and
+# emits radiation.
+#
+#   ./Allrun over|far [nProcs]
+#   ./Allrun --setup-only over|far [nProcs]
+#
+# over          the trunk 0.345 m from the window wall, the stand 20 mm in front of the radiator's panel
+# far           the trunk 3.95 m from the window wall, the canopy 50 mm off the inner wall
+# nProcs        MPI ranks, default 8 (what both solved runs used, scotch decomposition, collated)
+# --setup-only  compiles the wall boundary condition if needed, writes the run, checks the mesh, writes the
+#               t = 0 section and walls, decomposes the run and stops before the solve
+#
+# The walls, floor, ceiling, glass and stand are radLayerWall (src/radLayerWall, compiled into
+# $FOAM_USER_LIBBIN as libradLayerWall.so, the same source as radiatorFanBar's). scripts/make_case.py writes
+# runs/<run>/: the mesh (written directly as a polyMesh, not by blockMesh), the tree's and the convector's
+# cell zones, the fields and the dictionaries, from template/. Every dictionary #includes
+# ../../../config/caseSettings, which holds the numerics, the write controls and the three coded monitors that
+# OpenFOAM compiles into the run's dynamicCode when the solve starts. When both runs have solved,
+# scripts/extract_results.py writes results/over/ and results/far/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v buoyantPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+command -v wmake > /dev/null || { echo "wmake is needed to compile src/radLayerWall" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}; nproc=${2:-8}
+case "$run" in
+  over|far) ;;
+  *) echo "usage: $0 [--setup-only] over|far [nProcs]" >&2; exit 2 ;;
+esac
+
+# the wall boundary condition (wmake does nothing if it is up to date)
+wmake libso src/radLayerWall > log.wmake.radLayerWall 2>&1 \
+  || { echo "src/radLayerWall did not compile: log.wmake.radLayerWall" >&2; exit 1; }
+
+r=runs/$run
+mkdir -p runs
+python3 scripts/make_case.py "$run" "$r" --nprocs "$nproc"
+(
+  cd "$r"
+  checkMesh -constant > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+  # the section and the walls at t = 0, before the solve writes its first
+  postProcess -time 0 -fields '(T U G qr)' -dict system/initialSurfaces > log.initialSurfaces 2>&1
+  decomposePar -fileHandler collated > log.decomposePar 2>&1
+)
+$setupOnly && { echo "set up, not solved: $r"; exit 0; }
+
+(
+  cd "$r"
+  mpirun -np "$nproc" buoyantPimpleFoam -parallel -fileHandler collated > log.buoyantPimpleFoam 2>&1
+  grep -q '^End' log.buoyantPimpleFoam || { echo "$r: the solve did not end, see log.buoyantPimpleFoam" >&2; exit 1; }
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.buoyantPimpleFoam" ] && grep -q '^End' "runs/$1/log.buoyantPimpleFoam"; }
+if solved over && solved far; then
+  python3 scripts/extract_results.py runs results
+fi
