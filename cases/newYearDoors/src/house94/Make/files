@@ -1,0 +1,7 @@
+layeredWall.C
+trvRadiator.C
+cellLayers.C
+infiltration.C
+houseBudget.C
+
+LIB = $(FOAM_USER_LIBBIN)/libhouse94

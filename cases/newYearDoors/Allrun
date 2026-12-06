@@ -1,0 +1,126 @@
+#!/bin/bash
+# New Year's midnight in a mid-terrace house on a 0 C night with a light breeze onto the front door: the front and
+# back doors opened together for two minutes, or the back door alone, then shut, and the house followed to one hour.
+# A vertical 2-D section through the front door, the hall, the living room and the back door (buoyantPimpleFoam,
+# k-omega SST with buoyancy), with two radiators behind thermostatic valves, heat-storing walls, floor and ceiling,
+# the party walls and the furniture as heat-storing surfaces in the air's cells, and the leaks as a heat sink.
+#
+#   ./Allrun both|back [nProcs]               0-120 s doors open, the doors shut at 120 s, 120-3600 s
+#   ./Allrun --setup-only both|back [nProcs]  stops before the first solve
+#   ./Allrun --replanes both|back [nProcs]    optional, after the run has solved: a copy of it restarted from its
+#                                             120 s write to 901 s with the section saved every 0.5 s from 180.25 s
+#                                             (runs/<run>_rw), for the animation only; see the README
+#
+# both   front and back doors open 0-120 s (mesh A), then both leaves put in (mesh B)
+# back   the back door open 0-120 s, the front door shut throughout (mesh C: mesh A without the front leaf's
+#        cells), then the back leaf put in (mesh B)
+# nProcs MPI ranks, default 8 (what both solved runs used: simple decomposition along x, collated)
+#
+# src/house94 is compiled into $FOAM_USER_LIBBIN as libhouse94.so (layeredWall, trvRadiator, cellLayers,
+# infiltration, houseBudget). scripts/make_case.py writes runs/<run>/ at t = 0 (mesh A written directly as a
+# polyMesh, the fields, the dictionaries); topoSet adds the radiator and furniture zones; subsetMesh takes out the
+# shut leaves' cells, at t = 0 for 'back' and at 120 s for both runs, and scripts/leaves.py sets the faces they
+# expose. When both runs have solved, scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v buoyantPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+command -v wmake > /dev/null || { echo "wmake is needed to compile src/house94" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+mode=full
+case "${1:-}" in
+  --setup-only) mode=setup; shift ;;
+  --replanes) mode=replanes; shift ;;
+esac
+run=${1:-}; nproc=${2:-8}
+case "$run" in
+  both|back) ;;
+  *) echo "usage: $0 [--setup-only|--replanes] both|back [nProcs]" >&2; exit 2 ;;
+esac
+top=$PWD
+r=runs/$run
+
+wmake libso src/house94 > log.wmake.house94 2>&1 \
+  || { echo "src/house94 did not compile: log.wmake.house94" >&2; exit 1; }
+
+solve() {   # solve <log>
+  mpirun -np "$nproc" buoyantPimpleFoam -parallel -fileHandler collated > "$1" 2>&1
+  grep -q '^End' "$1" || { echo "$PWD: the solve did not end, see $1" >&2; exit 1; }
+}
+
+if [ "$mode" = replanes ]; then
+  # The original run kept its volume fields only at 120 s and at its last writes, and saved the section every
+  # 7.5 s after 180 s. This copy restarts from the same decomposed 120 s write (mesh B, every field, wall layer,
+  # party-wall and furniture layer) and the radiators' saved states, and changes only what cannot change the
+  # solution: the end time and one more sampler that writes on the step nearest each 0.5 s mark (writeControl
+  # runTime) without shortening a step. It should repeat the original's planes to 901 s.
+  [ -d "$r/processors$nproc/120" ] || { echo "$r/processors$nproc/120 not found: solve $run first" >&2; exit 1; }
+  rw=runs/${run}_rw
+  [ -e "$rw" ] && { echo "$rw exists; remove it first" >&2; exit 1; }
+  mkdir -p "$rw/processors$nproc" "$rw/postProcessing/hallRadiator" "$rw/postProcessing/livingRadiator"
+  cp -r "$r/system" "$r/constant" "$rw/"
+  cp -r "$r/processors$nproc/constant" "$rw/processors$nproc/"
+  cp -rL "$r/processors$nproc/120" "$rw/processors$nproc/"      # -L: copy what its uniform/ links to
+  for rad in hallRadiator livingRadiator; do cp "$r/postProcessing/$rad/state_120" "$rw/postProcessing/$rad/"; done
+  touch "$rw/case.foam"
+  python3 scripts/make_case.py --stage replanes "$run" "$rw" --nprocs "$nproc"
+  (cd "$rw" && solve log.buoyantPimpleFoam)
+  echo "solved: $rw (postProcessing/planesRe: the section every 0.5 s, 180.25-901 s)"
+  exit 0
+fi
+
+# ---- t = 0: mesh A, the fields and the dictionaries; the zones; for 'back', mesh C
+mkdir -p runs
+python3 scripts/make_case.py "$run" "$r" --nprocs "$nproc"
+(
+  cd "$r"
+  topoSet -dict system/topoSetDict.thermal > log.topoSet.thermal 2>&1
+  if [ "$run" = back ]; then
+    topoSet -dict system/topoSetDict.front > log.topoSet.front 2>&1
+    subsetMesh keep -patch frontLeaf -overwrite > log.subsetMesh.front 2>&1
+    python3 "$top/scripts/leaves.py" meshC .
+  fi
+  checkMesh > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+  postProcess -dict system/initialSurfaces -fields '(T U smoke)' -time 0 > log.postProcess.initial 2>&1
+  decomposePar -force -fileHandler collated > log.decomposePar 2>&1
+)
+[ "$mode" = setup ] && { echo "set up, not solved: $r"; exit 0; }
+
+# ---- 0-120 s, the doors open
+(cd "$r" && solve log.buoyantPimpleFoam.open)
+
+# ---- 120 s, the doors shut: the leaves' cells taken out of a copy of the 120 s write (mesh A or C -> mesh B),
+# every kept cell's values and every existing wall face's layers carried over unchanged
+(
+  cd "$r"
+  reconstructPar -fileHandler collated -time 120 > log.reconstructPar.120 2>&1
+  [ -e closureWork ] && { echo "$r/closureWork exists; remove it first" >&2; exit 1; }
+  mkdir closureWork
+  cp -r constant system 120 closureWork/
+  touch closureWork/case.foam
+  python3 "$top/scripts/make_case.py" --stage closework "$run" closureWork --nprocs "$nproc"
+  sides="back"; [ "$run" = both ] && sides="front back"
+  for side in $sides; do
+    (cd closureWork && topoSet -latestTime -dict "system/topoSetDict.$side" > "log.topoSet.$side" 2>&1 \
+       && subsetMesh keep -patch "${side}Leaf" -overwrite > "log.subsetMesh.$side" 2>&1)
+  done
+  python3 "$top/scripts/leaves.py" close "$run" closureWork
+  (cd closureWork && checkMesh -latestTime > log.checkMesh 2>&1)
+  grep -q 'Mesh OK' closureWork/log.checkMesh || { echo "$r/closureWork: checkMesh failed" >&2; exit 1; }
+  mv 120 meshA120                      # the open doors' 120 s write, kept
+  cp -r closureWork/120 120
+  cp -r closureWork/constant/polyMesh 120/polyMesh
+  python3 "$top/scripts/make_case.py" --stage shut "$run" . --nprocs "$nproc"
+  decomposePar -force -time 120 -fileHandler collated > log.decomposePar.closed 2>&1
+  postProcess -dict system/initialSurfaces -fields '(T U smoke p_rgh)' -time 120 > log.postProcess.closed120 2>&1
+)
+
+# ---- 120-3600 s, the doors shut (the radiators' states are read back from postProcessing/<radiator>/state_120)
+(cd "$r" && solve log.buoyantPimpleFoam)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.buoyantPimpleFoam" ] && grep -q '^End' "runs/$1/log.buoyantPimpleFoam"; }
+if solved both && solved back; then
+  python3 scripts/extract_results.py runs results
+fi

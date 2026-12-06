@@ -1,0 +1,70 @@
+{
+ "both": {
+  "note": "per metre of the 5 m wide house; temperatures are mass-mean air; times in s after midnight",
+  "living_lowest_C": 10.8169,
+  "living_lowest_at_s": 120.0,
+  "living_back_within_s": {
+   "0.5 K": 2478.33,
+   "1 K": 544.06,
+   "2 K": 431.37
+  },
+  "living_at_3600s_C": 20.1821,
+  "hall_lowest_C": 6.7307,
+  "hall_lowest_at_s": 120.019,
+  "hall_back_within_s": {
+   "0.5 K": 2414.83,
+   "1 K": 1877.4,
+   "2 K": 448.28
+  },
+  "hall_at_3600s_C": 19.9201,
+  "doorways_0_120s_m3_per_m": {
+   "front": {
+    "in": 14.683,
+    "out": 1.908
+   },
+   "inner": {
+    "in": 13.017,
+    "out": 0.167
+   },
+   "back": {
+    "in": 2.566,
+    "out": 15.656
+   }
+  },
+  "house_air_m3_per_m": 17.703
+ },
+ "back": {
+  "note": "per metre of the 5 m wide house; temperatures are mass-mean air; times in s after midnight",
+  "living_lowest_C": 13.5274,
+  "living_lowest_at_s": 120.0,
+  "living_back_within_s": {
+   "0.5 K": 2225.46,
+   "1 K": 401.14,
+   "2 K": 296.04
+  },
+  "living_at_3600s_C": 20.2017,
+  "hall_lowest_C": 14.5774,
+  "hall_lowest_at_s": 131.565,
+  "hall_back_within_s": {
+   "0.5 K": 2083.95,
+   "1 K": 420.26,
+   "2 K": 317.4
+  },
+  "hall_at_3600s_C": 19.9663,
+  "doorways_0_120s_m3_per_m": {
+   "front": {
+    "in": 0.109,
+    "out": 0.0
+   },
+   "inner": {
+    "in": 3.209,
+    "out": 3.07
+   },
+   "back": {
+    "in": 9.038,
+    "out": 9.391
+   }
+  },
+  "house_air_m3_per_m": 17.703
+ }
+}

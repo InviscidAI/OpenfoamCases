@@ -1,0 +1,87 @@
+monitor94
+{
+ type coded; libs (utilityFunctionObjects); name monitor94;
+ executeControl timeStep; executeInterval 1; writeControl none;
+ codeInclude
+ #{
+ #include "fvCFD.H"
+ #include <fstream>
+ #include <iomanip>
+ #include <algorithm>
+ #include <array>
+ #};
+ codeExecute
+ #{
+ const fvMesh& m=mesh();
+ const auto& T=m.lookupObject<volScalarField>("T");
+ const auto& rho=m.lookupObject<volScalarField>("rho");
+ const auto& p=m.lookupObject<volScalarField>("p");
+ const auto& U=m.lookupObject<volVectorField>("U");
+ const auto& C=m.lookupObject<volScalarField>("smoke");
+ const auto& phi=m.lookupObject<surfaceScalarField>("phi");
+ const auto& at=m.lookupObject<volScalarField>("alphat");
+ const auto& h=m.lookupObject<volScalarField>("h");
+ const auto tf=fvc::interpolate(T);const auto rf=fvc::interpolate(rho);const auto uf=fvc::interpolate(U);
+ const auto cf=fvc::flux(phi,C,"div(phi,smoke)");
+ const auto hf=fvc::flux(phi,h,"div(phi,h)")+dimensionedScalar("href",h.dimensions(),20100)*phi;
+ const auto dc=-(fvc::interpolate(at)+dimensionedScalar("ac",at.dimensions(),1.40845*1.82e-5))*fvc::snGrad(C)*m.magSf();
+ const auto dlc=-dimensionedScalar("ac",at.dimensions(),1.40845*1.82e-5)*fvc::snGrad(C)*m.magSf();
+ const auto dh=-(fvc::interpolate(at)+dimensionedScalar("ah",at.dimensions(),1.82e-5/.71))*fvc::snGrad(h)*m.magSf();
+ const auto dlh=-dimensionedScalar("ah",at.dimensions(),1.82e-5/.71)*fvc::snGrad(h)*m.magSf();
+ const auto fs=fvc::surfaceSum(mag(phi));
+ std::vector<std::pair<scalar,label>> co;
+ scalarList v(137,0); scalar tmin=GREAT;vector cold(Zero);scalarList profile(3*102,0),area(3*102,0);
+ DynamicList<scalar> speeds;
+ forAll(T,i){const vector c=m.C()[i];scalar vol=m.V()[i];
+ scalar dx=0,dy=0;for(label face:m.cells()[i]){dx=max(dx,mag(m.faceAreas()[face].x()));dy=max(dy,mag(m.faceAreas()[face].y()));} dx=vol/max(dx,SMALL);dy=vol/max(dy,SMALL);
+ const bool living=c.x()>2.1 && c.x()<7.1,hall=c.x()>0 && c.x()<2,house=c.x()>0 && c.x()<7.1;
+ scalar low=c.y()<1.25?1:0;
+ scalar ankle=c.y()<.3?1:0;
+ scalar w[6]={scalar(living),living?low:0,living?1-low:0,scalar(hall),hall?ankle:0,scalar(house)};
+ for(label k=0;k<6;k++){v[4*k]+=w[k]*vol;v[4*k+1]+=w[k]*vol*C[i];v[4*k+2]+=w[k]*vol*T[i];v[4*k+3]+=w[k]*vol*rho[i]*C[i];}
+ if(house){v[24]+=p[i]*vol*(1005.0-287.1016097428605)/287.1016097428605;v[25]+=rho[i]*vol;v[26]+=rho[i]*.5*magSqr(U[i])*vol;v[27]+=-9.81*rho[i]*U[i].y()*vol;speeds.append(mag(U[i]));if(T[i]<tmin){tmin=T[i];cold=c;}}
+ co.push_back({.5*m.time().deltaTValue()*fs()[i]/(rho[i]*vol),i});
+ }
+ // positive into house at each exterior plane; +x for inner plane. 18 quantities per plane.
+ auto add=[&](const vector& c,const vector& sf,scalar flux,scalar r,scalar advC,scalar difC,scalar lamC,scalar advH,scalar difH,scalar lamH,scalar ux,scalar wt){
+ if(c.y()>2.03 || mag(sf.x())<SMALL)return;
+ for(label k=0;k<5;k++){scalar px=k==0||k==3?0:k==1?2.1:7.1; if(mag(c.x()-px)>1e-8 || (k>=3 && c.y()>.02))continue;
+ scalar sign=(sf.x()>0?1:-1)*(k==2||k==4?-1:1),a=sign*flux*wt;label b=28+18*k;
+ v[b]+=max(a,scalar(0))/r;v[b+1]+=max(-a,scalar(0))/r;
+ scalar ac=advC*sign*wt/r,dcv=difC*sign*wt/r,lc=lamC*sign*wt/r,ah=advH*sign*wt,dhv=difH*sign*wt,lh=lamH*sign*wt;
+ v[b+2]+=max(ac,scalar(0));v[b+3]+=max(-ac,scalar(0));v[b+4]+=max(dcv,scalar(0));v[b+5]+=max(-dcv,scalar(0));v[b+6]+=max(lc,scalar(0));v[b+7]+=max(-lc,scalar(0));
+ v[b+8]+= a>=0?ah:0;v[b+9]+=a<0?-ah:0;v[b+10]+=max(dhv,scalar(0));v[b+11]+=max(-dhv,scalar(0));v[b+12]+=max(lh,scalar(0));v[b+13]+=max(-lh,scalar(0));v[b+14]+=a;v[b+15]+=advC*sign*wt+difC*sign*wt;v[b+16]+=max(a,scalar(0));v[b+17]+=max(-a,scalar(0));
+ if(k<3){label row=c.y()<.02?0:1+min(label(100),label((c.y()-.02)/(2.01/101)));profile[102*k+row]+=wt*mag(sf.x())*ux;area[102*k+row]+=wt*mag(sf.x());}
+ }};
+ forAll(m.neighbour(),f)add(m.Cf()[f],m.Sf()[f],phi[f],rf()[f],cf()[f],dc()[f],dlc()[f],hf()[f],dh()[f],dlh()[f],uf()[f].x(),1);
+ forAll(m.boundary(),b){const auto& patch=m.boundary()[b];if(patch.type()=="empty")continue;
+ if(patch.coupled()){forAll(patch,j)add(m.Cf().boundaryField()[b][j],m.Sf().boundaryField()[b][j],phi.boundaryField()[b][j],rf().boundaryField()[b][j],cf().boundaryField()[b][j],dc().boundaryField()[b][j],dlc().boundaryField()[b][j],hf().boundaryField()[b][j],dh().boundaryField()[b][j],dlh().boundaryField()[b][j],uf().boundaryField()[b][j].x(),.5);continue;}
+ const wordList walls({"floor","ceiling","partition","exterior","frontLeaf","backLeaf"});
+ forAll(walls,k)if(patch.name()==walls[k])forAll(patch,j){v[118+3*k]-=dh().boundaryField()[b][j];v[119+3*k]+=.61*patch.magSf()[j]*(T[patch.faceCells()[j]]-273.15);v[120+3*k]+=patch.magSf()[j]*T.boundaryField()[b][j];const scalar cx=m.C()[patch.faceCells()[j]].x();if(cx>0 && cx<7.1)v[136]-=dh().boundaryField()[b][j];}
+ }
+ Pstream::listCombineReduce(v,plusEqOp<scalar>());Pstream::listCombineReduce(profile,plusEqOp<scalar>());Pstream::listCombineReduce(area,plusEqOp<scalar>());
+ scalar glo=tmin;reduce(glo,minOp<scalar>());
+ List<vector> locs(Pstream::nProcs(),vector(GREAT,GREAT,GREAT));locs[Pstream::myProcNo()]=tmin==glo?cold:vector(GREAT,GREAT,GREAT);Pstream::gatherList(locs);
+ List<scalarList> allspeeds(Pstream::nProcs());allspeeds[Pstream::myProcNo()]=scalarList(speeds);Pstream::gatherList(allspeeds);
+ static scalar nextDump=0;bool dump=m.time().value()+1e-8>=nextDump || m.time().timeIndex()==50 || m.time().timeIndex()==200;
+ if(dump)nextDump=0.5*(floor(m.time().value()/0.5+1e-7)+1);
+ if(Pstream::master()){
+ fileName dir=m.time().globalPath()/"postProcessing/monitor94";mkDir(dir);bool first=!isFile(dir/"monitor.csv");std::ofstream f((dir/"monitor.csv").c_str(),first?std::ios::out:std::ios::app);f<<std::setprecision(14);
+ if(first)f<<"time,dt,wall,cpu,step,living_V,living_VC,living_VT,living_massSmoke,livingLow_V,livingLow_VC,livingLow_VT,livingLow_massSmoke,livingHigh_V,livingHigh_VC,livingHigh_VT,livingHigh_massSmoke,hall_V,hall_VC,hall_VT,hall_massSmoke,hallLow_V,hallLow_VC,hallLow_VT,hallLow_massSmoke,house_V,house_VC,house_VT,house_massSmoke,houseInternalEnergy,houseMass,houseKineticEnergy,gravityPower,front_Qin,front_Qout,front_advSmokeIn,front_advSmokeOut,front_diffSmokeIn,front_diffSmokeOut,front_lamSmokeIn,front_lamSmokeOut,front_advHeatIn,front_advHeatOut,front_diffHeatIn,front_diffHeatOut,front_lamHeatIn,front_lamHeatOut,front_massInNet,front_massSmokeInNet,front_massIn,front_massOut,inner_Qin,inner_Qout,inner_advSmokeIn,inner_advSmokeOut,inner_diffSmokeIn,inner_diffSmokeOut,inner_lamSmokeIn,inner_lamSmokeOut,inner_advHeatIn,inner_advHeatOut,inner_diffHeatIn,inner_diffHeatOut,inner_lamHeatIn,inner_lamHeatOut,inner_massInNet,inner_massSmokeInNet,inner_massIn,inner_massOut,back_Qin,back_Qout,back_advSmokeIn,back_advSmokeOut,back_diffSmokeIn,back_diffSmokeOut,back_lamSmokeIn,back_lamSmokeOut,back_advHeatIn,back_advHeatOut,back_diffHeatIn,back_diffHeatOut,back_lamHeatIn,back_lamHeatOut,back_massInNet,back_massSmokeInNet,back_massIn,back_massOut,frontUnder_Qin,frontUnder_Qout,frontUnder_advSmokeIn,frontUnder_advSmokeOut,frontUnder_diffSmokeIn,frontUnder_diffSmokeOut,frontUnder_lamSmokeIn,frontUnder_lamSmokeOut,frontUnder_advHeatIn,frontUnder_advHeatOut,frontUnder_diffHeatIn,frontUnder_diffHeatOut,frontUnder_lamHeatIn,frontUnder_lamHeatOut,frontUnder_massInNet,frontUnder_massSmokeInNet,frontUnder_massIn,frontUnder_massOut,backUnder_Qin,backUnder_Qout,backUnder_advSmokeIn,backUnder_advSmokeOut,backUnder_diffSmokeIn,backUnder_diffSmokeOut,backUnder_lamSmokeIn,backUnder_lamSmokeOut,backUnder_advHeatIn,backUnder_advHeatOut,backUnder_diffHeatIn,backUnder_diffHeatOut,backUnder_lamHeatIn,backUnder_lamHeatOut,backUnder_massInNet,backUnder_massSmokeInNet,backUnder_massIn,backUnder_massOut,floor_heatIntoAir,floor_UAdT,floor_areaT,ceiling_heatIntoAir,ceiling_UAdT,ceiling_areaT,partition_heatIntoAir,partition_UAdT,partition_areaT,exterior_heatIntoAir,exterior_UAdT,exterior_areaT,frontLeaf_heatIntoAir,frontLeaf_UAdT,frontLeaf_areaT,backLeaf_heatIntoAir,backLeaf_UAdT,backLeaf_areaT,houseSurfaceHeatIntoAir,houseTmin,coldX,coldY,speedMedian,speedP90,speedMax,front_neutral,front_crossings,inner_neutral,inner_crossings,back_neutral,back_crossings\n";
+ f<<m.time().value()<<','<<m.time().deltaTValue()<<','<<m.time().elapsedClockTime()<<','<<m.time().elapsedCpuTime()<<','<<m.time().timeIndex();for(scalar a:v)f<<','<<a;
+ vector pos(Zero);for(const auto& a:locs)if(a.x()<GREAT/2){pos=a;break;}f<<','<<glo<<','<<pos.x()<<','<<pos.y();
+ std::vector<scalar> ss;for(const auto& sl:allspeeds)for(scalar a:sl)ss.push_back(a);std::sort(ss.begin(),ss.end());f<<','<<ss[ss.size()/2]<<','<<ss[label(.9*(ss.size()-1))]<<','<<ss.back();
+ for(label k=0;k<3;k++){scalar neutral=-1;label crossings=0;for(label j=1;j<102;j++){label a=102*k+j-1,b=a+1;if(area[a]>0 && area[b]>0){scalar u=profile[a]/area[a],w=profile[b]/area[b];if(u*w<0){scalar ya=j==1?.01:.02+(j-1-.5)*2.01/101,yb=.02+(j-.5)*2.01/101;if(neutral<0)neutral=ya-u*(yb-ya)/(w-u);crossings++;}}}f<<','<<neutral<<','<<crossings;}f<<'\n';
+ }
+ if(dump){
+  std::sort(co.begin(),co.end(),[](const auto&a,const auto&b){return a.first>b.first;});
+  List<scalarList> tops(Pstream::nProcs());scalarList top(12*8,0);
+  for(label k=0;k<12 && k<label(co.size());k++){label i=co[k].second;vector c=m.C()[i];scalar ax=0,ay=0;for(label face:m.cells()[i]){ax=max(ax,mag(m.faceAreas()[face].x()));ay=max(ay,mag(m.faceAreas()[face].y()));}top[8*k]=co[k].first;top[8*k+1]=mag(U[i]);top[8*k+2]=c.x();top[8*k+3]=c.y();top[8*k+4]=m.V()[i]/max(ax,SMALL);top[8*k+5]=m.V()[i]/max(ay,SMALL);top[8*k+6]=U[i].x();top[8*k+7]=U[i].y();}
+  tops[Pstream::myProcNo()]=top;Pstream::gatherList(tops);
+  if(Pstream::master()){
+   std::vector<std::array<scalar,8>> rows;forAll(tops,r)for(label k=0;k<12;k++){std::array<scalar,8>a;for(label j=0;j<8;j++)a[j]=tops[r][8*k+j];rows.push_back(a);}std::sort(rows.begin(),rows.end(),[](const auto&a,const auto&b){return a[0]>b[0];});
+   fileName dir=m.time().globalPath()/"postProcessing/monitor94";static bool first=!isFile(dir/"courant.csv");std::ofstream f((dir/"courant.csv").c_str(),first?std::ios::out:std::ios::app);if(first)f<<"time,rankOrder,Co,speed_ms,x_m,y_m,dx_m,dy_m,Ux_ms,Uy_ms\n";f<<std::setprecision(14);for(label k=0;k<12;k++){f<<m.time().value()<<','<<k+1;for(scalar a:rows[k])f<<','<<a;f<<'\n';}first=false;
+  }
+ }
+ #};
+}

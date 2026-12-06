@@ -1,0 +1,10 @@
+FoamFile {version 2.0; format ascii; class dictionary; object topoSetDict;}
+actions
+(
+{name hallRadiator; type cellSet; action new; source boxToCell; box (0.60 0.15 -1) (1.40 0.75 2);}
+{name hallRadiator; type cellZoneSet; action new; source setToCellZone; set hallRadiator;}
+{name livingRadiator; type cellSet; action new; source boxToCell; box (4.10 0.15 -1) (5.10 0.75 2);}
+{name livingRadiator; type cellZoneSet; action new; source setToCellZone; set livingRadiator;}
+{name furniture; type cellSet; action new; source boxToCell; box (2.10 0 -1) (7.10 1.20 2);}
+{name furniture; type cellZoneSet; action new; source setToCellZone; set furniture;}
+);
