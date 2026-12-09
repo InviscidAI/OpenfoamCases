@@ -114,7 +114,7 @@ room; the share above 1.5 m is 19-30% from 5 s.
 **Lid down.** The jet stops under the lid (the plume's top stays at the lid's underside, 0.42 m, for the first
 second). The air it pushes up circulates under the lid and the only way out is the gap: by 20 s 0.0144 m² of air per
 metre has left through the front slot and about as much has come back in through the back one (0.0134 m²). That
-air carries the spray out as a puff at seat height in front of the toilet, which drifts forward across the floor
+air carries the spray out as a puff at seat height in front of the toilet, which drifts forward at seat height
 (see What it cannot). Counting the spray the slots' air carries out on the saved sections gives 11.7% by 20 s,
 against the monitor's 13.8% outside; the rest is turbulent diffusion across the line, which an advective count leaves
 out. Nothing gets past the lid itself.
@@ -146,7 +146,7 @@ small puff shows at the front of the lid-down seat. It does not say how far the 
   drops, which fall back into the bowl. Its numbers are shares of the air's load, not doses.
 - **It is a 2-D vertical section, one cell deep.** The plume cannot spread sideways, so it rises further than a real
   one would; the ring-shaped gap under a real seat is two slots, and the hinge is left out. **The lid-down puff's
-  forward travel along the floor is a 2-D effect and not to be relied on**: it moves as a pair of counter-rotating
+  forward travel at seat height is a 2-D effect and not to be relied on**: it moves as a pair of counter-rotating
   eddies that carries itself along, where in 3-D a vortex ring would spread and slow sooner. The share out, the
   puff's height and its leaving by the front gap are the more robust parts.
 - **The gap fluxes are measured, not exact.** The monitor and a separate count on the saved sections differ on the
