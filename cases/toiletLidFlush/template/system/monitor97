@@ -1,0 +1,72 @@
+monitor
+{
+ type coded; libs ("libutilityFunctionObjects.so"); name sprayMonitor;
+ executeControl writeTime; executeInterval 1;
+ writeControl none;
+ codeInclude
+ #{
+ #include "fvCFD.H"
+ #include "interpolationCellPoint.H"
+ #include <fstream>
+ #include <chrono>
+ #};
+ codeOptions #{ -I$(LIB_SRC)/finiteVolume/lnInclude -I$(LIB_SRC)/meshTools/lnInclude #};
+ codeLibs #{ -lfiniteVolume -lmeshTools #};
+ codeExecute
+ #{
+ const fvMesh& mesh=refCast<const fvMesh>(obr_);
+ scalar t=mesh.time().value();
+ static scalar next=mesh.time().startTime().value()+.05, prevTime=mesh.time().startTime().value();
+ static scalar cumulative[6]={0,0,0,0,0,0}, previous[6]={0,0,0,0,0,0};
+ static auto start=std::chrono::steady_clock::now();
+ if(t+1e-8 < next) return true;
+ next+=.05;
+ const auto& s=mesh.lookupObject<volScalarField>("spray");
+ const auto& U=mesh.lookupObject<volVectorField>("U");
+ scalar total=0, neg=0, out=0, hi1=0, hi15=0, top=0, xmin=GREAT,xmax=-GREAT;
+ scalar smin=GREAT;
+ auto inBowl=[](scalar x, scalar y){
+   const scalar xx[6]={.27,.30,.36,.54,.62,.66};
+   const scalar yy[6]={.381,.30,.24,.24,.30,.381};
+   bool in=false;
+   for(int i=0,j=5;i<6;j=i++) if(((yy[i]>y)!=(yy[j]>y)) && (x<(xx[j]-xx[i])*(y-yy[i])/(yy[j]-yy[i])+xx[i])) in=!in;
+   return in;
+ };
+ forAll(s,i){
+   const vector& c=mesh.C()[i]; scalar x=c.x(), y=c.y(), a=mesh.V()[i]/.01, v=s[i]*a;
+   total+=v; neg+=min(s[i],scalar(0))*a; smin=min(smin,s[i]);
+   bool toilet=inBowl(x,y)||(x>=.26&&x<=.725&&y>=.381&&y<=.441);
+   if(!toilet)out+=v; if(y>1)hi1+=v; if(y>1.5)hi15+=v;
+   if(s[i]>.2283){top=max(top,y);if(x>.725)xmax=max(xmax,x);if(x<.26)xmin=min(xmin,x);}
+ }
+ reduce(total,sumOp<scalar>());reduce(neg,sumOp<scalar>());reduce(out,sumOp<scalar>());reduce(hi1,sumOp<scalar>());reduce(hi15,sumOp<scalar>());
+ reduce(smin,minOp<scalar>());reduce(top,maxOp<scalar>());reduce(xmin,minOp<scalar>());reduce(xmax,maxOp<scalar>());
+ interpolationCellPoint<vector> interp(U);
+ scalar flux[6]={0,0,0,0,0,0}, maxUy=-GREAT;
+ // Midpoint line quadrature, unique local owner; outward normal upward on rim,
+ // -x on back slot and +x on front slot. Rates per metre of section depth.
+ for(int line=0;line<3;line++){
+   int n=line==0?390:30; scalar length=line==0?.39:.015;
+   for(int j=0;j<n;j++){
+     scalar q=(j+.5)/n;
+     vector p=line==0?vector(.27+.39*q,.381,.005):vector(line==1?.26:.71,.381+.015*q,.005);
+     label cell=mesh.findCell(p); vector v=Zero; scalar count=0;
+     if(cell>=0){v=interp.interpolate(p,cell);count=1;}
+     reduce(v,sumOp<vector>());reduce(count,sumOp<scalar>());
+     if(count>0){v/=count;scalar vn=line==0?v.y():(line==1?-v.x():v.x());flux[2*line]+=max(vn,scalar(0))*length/n;flux[2*line+1]+=max(-vn,scalar(0))*length/n;if(line==0)maxUy=max(maxUy,v.y());}
+   }
+ }
+ scalar integral=t<.1?5*t*t:(t<=2.5?t-.05:(t<3.5?2.45+(t-2.5)-.5*sqr(t-2.5):2.95));
+ scalar released=integral/2.95;
+ for(int i=0;i<6;i++){cumulative[i]+=.5*(previous[i]+flux[i])*(t-prevTime);previous[i]=flux[i];}prevTime=t;
+ if(Pstream::master()){
+   fileName dir=mesh.time().globalPath()/"postProcessing"/"monitors";mkDir(dir);
+   fileName file=dir/"monitors.csv";bool exists=isFile(file);
+   std::ofstream f(file.c_str(),std::ios::app);f.precision(12);
+   if(!exists)f<<"time_s,wall_s,released,total,closure,negative_share,spray_min,out_share,above_1_share,above_1p5_share,plume_top_m,back_min_x_m,front_max_x_m,rim_out_rate,rim_in_rate,back_out_rate,back_in_rate,front_out_rate,front_in_rate,rim_out_cum,rim_in_cum,back_out_cum,back_in_cum,front_out_cum,front_in_cum,max_rim_Uy_m_s\n";
+   scalar wall=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
+   f<<t<<','<<wall<<','<<released<<','<<total<<','<<total-released<<','<<-neg/max(released,SMALL)<<','<<smin<<','<<out/max(released,SMALL)<<','<<hi1/max(released,SMALL)<<','<<hi15/max(released,SMALL)<<','<<top<<','<<(xmin==GREAT?-1:xmin)<<','<<(xmax==-GREAT?-1:xmax);
+   for(int i=0;i<6;i++)f<<','<<flux[i];for(int i=0;i<6;i++)f<<','<<cumulative[i];f<<','<<maxUy<<'\n';
+ }
+ #};
+}

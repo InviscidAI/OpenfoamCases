@@ -1,0 +1,11 @@
+FoamFile
+{ version 2.0; format ascii; class dictionary; object fvSolution; }
+solvers
+{
+p { solver GAMG; tolerance 1e-8; relTol .01; smoother DICGaussSeidel; }
+pFinal { $p; relTol 0; }
+"(U|k|omega|spray)" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-9; relTol 0; }
+"(U|k|omega)Final" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-9; relTol 0; }
+}
+PIMPLE { nOuterCorrectors 2; nCorrectors 2; nNonOrthogonalCorrectors 1; pRefPoint (1 1 .005); pRefValue 0; momentumPredictor yes; }
+relaxationFactors { equations { U .9; k .9; omega .9; } }

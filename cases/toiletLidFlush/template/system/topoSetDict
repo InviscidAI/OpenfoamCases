@@ -1,0 +1,7 @@
+FoamFile
+{ version 2.0; format ascii; class dictionary; object topoSetDict; }
+actions
+(
+ { name jet; type cellSet; action new; source boxToCell; box (0.399999 0.239999 -1) (0.500001 0.340001 1); }
+ { name jet; type cellZoneSet; action new; source setToCellZone; set jet; }
+);

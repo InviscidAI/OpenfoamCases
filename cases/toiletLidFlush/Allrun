@@ -1,0 +1,77 @@
+#!/bin/bash
+# One flush of a US two-piece toilet in a closed 2.4 x 2.4 m bathroom, with the lid up or with it down on the
+# seat: a vertical 2-D section front to back through the toilet's centreline, one cell deep, isothermal air
+# (pimpleFoam, k-omega SST) from rest to 25 s. No water is solved: the flush is a fitted upward air jet in the
+# bowl, and the spray is a passive scalar released with it.
+#
+#   ./Allrun lidUp|lidDown [nProcs]
+#   ./Allrun --setup-only lidUp|lidDown [nProcs]
+#
+# lidUp         the lid a plate standing against the tank's front
+# lidDown       the lid a plate lying on the seat, so the two 15 mm slots under the seat are the only way out
+# nProcs        MPI ranks, default 2 (what both solved runs used, simple decomposition 2 x 1, collated);
+#               any other count is decomposed by scotch
+# --setup-only  writes the mesh and the run, checks the mesh, writes the t = 0 section, decomposes the run
+#               and stops before the solve
+#
+# scripts/make_case.py writes runs/<run>/'s dictionaries (from template/ and the accepted force), then
+# scripts/make_mesh.py writes mesh.msh with gmsh, gmshToFoam reads it, the sealed pocket of air under the tank is
+# taken out (topoSet with system/roomSetDict, subsetMesh, createPatch with system/dropEmptyPatches), and
+# make_case.py --fields writes 0/. topoSet makes the jet's cell zone. The monitor (template/system/monitor97) is
+# coded and compiled into the run's dynamicCode when the solve starts. When both runs have solved,
+# scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v pimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+python3 -c "import gmsh, numpy, matplotlib" 2> /dev/null \
+  || { echo "python3 needs gmsh (pip install gmsh), NumPy and matplotlib" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}; nproc=${2:-2}
+case "$run" in
+  lidUp|lidDown) ;;
+  *) echo "usage: $0 [--setup-only] lidUp|lidDown [nProcs]" >&2; exit 2 ;;
+esac
+
+r=runs/$run
+rm -rf "$r"
+mkdir -p runs
+python3 scripts/make_case.py "$run" "$r" --nprocs "$nproc"
+python3 scripts/make_mesh.py "$run" "$r" > "$r/log.makeMesh" 2>&1 \
+  || { echo "$r: the mesh was not written, see log.makeMesh" >&2; exit 1; }
+(
+  cd "$r"
+  gmshToFoam mesh.msh > log.gmshToFoam 2>&1
+  for patch in frontAndBack:empty walls:wall water:wall; do
+    foamDictionary constant/polyMesh/boundary -entry "entry0.${patch%%:*}.type" -set "${patch##*:}" \
+      >> log.foamDictionary 2>&1
+  done
+  # the sealed pocket under the tank: no flow and no pressure reference, so out of the mesh
+  topoSet -dict system/roomSetDict > log.roomSet 2>&1
+  subsetMesh room -overwrite > log.subsetMesh 2>&1
+  createPatch -dict system/dropEmptyPatches -overwrite > log.dropEmptyPatches 2>&1
+  checkMesh > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+)
+python3 scripts/make_case.py "$run" "$r" --fields
+(
+  cd "$r"
+  topoSet > log.topoSet 2>&1
+  # the section at t = 0, before the solve writes its first
+  postProcess -func clip -time 0 > log.clip0 2>&1
+  decomposePar -fileHandler collated > log.decomposePar 2>&1
+)
+$setupOnly && { echo "set up, not solved: $r"; exit 0; }
+
+(
+  cd "$r"
+  mpirun -np "$nproc" pimpleFoam -parallel -fileHandler collated > log.pimpleFoam 2>&1
+  grep -q '^End' log.pimpleFoam || { echo "$r: the solve did not end, see log.pimpleFoam" >&2; exit 1; }
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.pimpleFoam" ] && grep -q '^End' "runs/$1/log.pimpleFoam"; }
+if solved lidUp && solved lidDown; then
+  python3 scripts/extract_results.py runs results
+fi
