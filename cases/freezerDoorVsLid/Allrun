@@ -1,0 +1,61 @@
+#!/bin/bash
+# An upright freezer's door and a chest freezer's lid opened in the same closed kitchen, from rest: a vertical
+# 2-D section front to back through the middle of each freezer, one cell deep, buoyant perfect-gas air
+# (buoyantPimpleFoam, k-omega SST with buoyancy), the freezer's liner and food held at -18 C and the kitchen at
+# 21 C at t = 0. The door and the lid are drag terms on the fixed mesh (constant/fvOptions, template/physics.H).
+#
+#   ./Allrun upright|chest [nProcs]
+#   ./Allrun --setup-only upright|chest [nProcs]
+#
+# upright       the door opens 0-1 s on its hinge, out of the section; its leaf stays in place as a resistance in
+#               the doorway that is gone once the door passes 60 degrees (0.61 s), and comes back as the door
+#               shuts over 20.39-21 s; solved to 25 s
+# chest         the lid turns up about its back hinge, in the section, to 80 degrees over 0-1 s and carries the
+#               air in its cells with it; solved to 20 s, with the lid still open (its closing, 20-21 s in the
+#               law, is not solved)
+# nProcs        MPI ranks, default 2 (what both solved runs used: scotch, collated)
+# --setup-only  writes the mesh and the run, checks the mesh, decomposes it and stops before the solve
+#
+# scripts/make_mesh.py writes runs/<run>/'s polyMesh, 0/ and mesh_info.json; scripts/make_case.py writes its
+# constant/ and system/ from template/. The door's and lid's sources and the monitor are coded and compiled into the
+# run's dynamicCode when the solve starts. When both runs have solved, scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v buoyantPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}; nproc=${2:-2}
+case "$run" in
+  upright|chest) ;;
+  *) echo "usage: $0 [--setup-only] upright|chest [nProcs]" >&2; exit 2 ;;
+esac
+
+r=runs/$run
+rm -rf "$r"
+mkdir -p runs
+python3 scripts/make_mesh.py "$run" "$r" > "$r.makeMesh.log" 2>&1 \
+  || { echo "$r: the mesh was not written, see $r.makeMesh.log" >&2; exit 1; }
+mv "$r.makeMesh.log" "$r/log.makeMesh"
+python3 scripts/make_case.py "$run" "$r"
+(
+  cd "$r"
+  [ "$nproc" = 2 ] || foamDictionary system/decomposeParDict -entry numberOfSubdomains -set "$nproc" > /dev/null
+  checkMesh > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+  decomposePar -fileHandler collated > log.decomposePar 2>&1
+)
+$setupOnly && { echo "set up, not solved: $r"; exit 0; }
+
+(
+  cd "$r"
+  mpirun -np "$nproc" buoyantPimpleFoam -parallel -fileHandler collated > log.buoyantPimpleFoam 2>&1
+  grep -q '^End' log.buoyantPimpleFoam || { echo "$r: the solve did not end, see log.buoyantPimpleFoam" >&2; exit 1; }
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.buoyantPimpleFoam" ] && grep -q '^End' "runs/$1/log.buoyantPimpleFoam"; }
+if solved upright && solved chest; then
+  python3 scripts/extract_results.py runs results
+fi

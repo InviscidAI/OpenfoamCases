@@ -1,0 +1,25 @@
+Upright freezer door vs chest freezer lid, opened at t = 0 (2-D section, per metre of width).
+The upright is solved 0-25 s (its door shuts 20.39-21 s), the chest 0-20 s (its lid open from 1 s on).
+
+cold left inside, %
+  time, s        0.5       1       2       3       5      10      15      20      25
+  upright      100.0    91.5    53.4    47.4    39.7    33.9    31.7    37.8    44.3
+  chest         90.1    80.7    74.0    70.5    63.4    63.5    63.7    64.9       -
+
+freezer's own air still inside (tracer), %
+  time, s        0.5       1       2       3       5      10      15      20      25
+  upright       96.9    85.6    51.4    46.0    37.5    27.3    20.0    22.2    22.2
+  chest         88.2    76.7    69.6    66.1    58.8    56.2    53.7    52.4       -
+
+gross flow out of the opening so far, cabinet volumes
+  time, s        0.5       1       2       3       5      10      15      20      25
+  upright       0.03    0.15    0.56    0.72    0.93    1.28    1.56    2.09    2.17
+  chest         0.22    0.55    1.02    1.40    2.04    2.54    2.70    2.83       -
+
+cold pool on the floor (air below 15 C within 0.1 m), m
+  time, s        0.5       1       2       3       5      10      15      20      25
+  upright       0.03    0.22    1.06    1.74    2.89    3.29    3.29    3.29    3.29
+  chest         0.00    0.00    0.00    0.00    0.00    1.51    2.41    3.04       -
+
+upright: the tracer's mass ends +0.342% from its first record (at most 0.342% away); cold left ranges 31.12-100.00%
+chest: the tracer's mass ends +0.417% from its first record (at most 0.417% away); cold left ranges 62.36-100.27%

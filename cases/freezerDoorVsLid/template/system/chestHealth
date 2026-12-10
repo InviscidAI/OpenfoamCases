@@ -1,0 +1,62 @@
+ health {type coded; libs (utilityFunctionObjects); name chestFromRestHealth;
+ executeControl timeStep; executeInterval 1;
+ codeInclude #{ #include "fvCFD.H"
+ #include <fstream>
+ #include <iomanip>
+ #include <cmath> #};
+ codeOptions #{ -I$(LIB_SRC)/finiteVolume/lnInclude #};
+ codeLibs #{ -lfiniteVolume #};
+ codeExecute #{
+ const fvMesh& mesh=refCast<const fvMesh>(obr_);
+ const auto& T=mesh.lookupObject<volScalarField>("T");
+ const auto& U=mesh.lookupObject<volVectorField>("U");
+ scalar lo=GREAT,hi=-GREAT,um=0,km=0,nm=0; bool invalid=false;
+ const auto& k=mesh.lookupObject<volScalarField>("k");const auto& nut=mesh.lookupObject<volScalarField>("nut");
+ forAll(T,i) {lo=min(lo,T[i]);hi=max(hi,T[i]);um=max(um,mag(U[i]));km=max(km,k[i]);nm=max(nm,nut[i]); if(!std::isfinite(T[i])||!std::isfinite(mag(U[i]))) invalid=true;}
+ reduce(lo,minOp<scalar>());reduce(hi,maxOp<scalar>());reduce(um,maxOp<scalar>());reduce(km,maxOp<scalar>());reduce(nm,maxOp<scalar>());reduce(invalid,orOp<bool>());
+ // Record the opening maximum and its cell location every step, without bounding fields.
+ label ownerProc=labelMax; vector peakLoc=vector::zero;
+ forAll(U,i) if(mag(mag(U[i])-um)<1e-10) {ownerProc=Pstream::myProcNo();peakLoc=mesh.C()[i];break;}
+ reduce(ownerProc,minOp<label>());
+ if(Pstream::myProcNo()!=ownerProc) peakLoc=vector::zero;
+ reduce(peakLoc,sumOp<vector>());
+ static scalar openingPeak=-1;
+ if(mesh.time().value()<=1.0+1e-9 && um>openingPeak) {
+ openingPeak=um;
+ if(Pstream::master()) {
+ fileName dir=mesh.time().globalPath()/"postProcessing"/"health";mkDir(dir);
+ std::ofstream os((dir/"opening_peak.json").c_str());
+ os<<std::setprecision(12)<<"{\"time_s\":"<<mesh.time().value()<<",\"peak_speed_m_s\":"<<um<<",\"location_m\":["<<peakLoc.x()<<","<<peakLoc.y()<<","<<peakLoc.z()<<"]}"<<std::endl;
+ }
+ }
+
+ if(Pstream::master()) {
+ fileName dir=mesh.time().globalPath()/"postProcessing"/"health";mkDir(dir);
+ std::ofstream os((dir/"ranges.csv").c_str(),std::ios::app);
+ os<<std::setprecision(12)<<mesh.time().value()<<","<<lo<<","<<hi<<","<<um<<","<<km<<","<<nm<<","<<mesh.time().elapsedClockTime()<<std::endl;
+ }
+ // User-authorized temperature tolerances; stop only, no field clipping.
+ const scalar t=mesh.time().value();
+ const scalar speedLimit=(t<2.0)?40.0:5.0;
+ static scalar previousSpeed=GREAT;
+ const bool temperatureInBand=!invalid && lo>=254.5 && hi<=295.0;
+ const bool speedExceeded=um>speedLimit;
+ const bool allowance=speedExceeded && um<1.1*speedLimit && temperatureInBand && um<previousSpeed;
+ static bool allowingLast=false;
+ if(allowance) {
+ if(Pstream::master()) {
+ fileName dir=mesh.time().globalPath()/"postProcessing"/"health";mkDir(dir);
+ std::ofstream os((dir/"speed_allowances.csv").c_str(),std::ios::app);
+ os<<std::setprecision(12)<<t<<","<<um<<","<<speedLimit<<","<<previousSpeed<<","<<lo<<","<<hi<<std::endl;
+ }
+ if(!allowingLast) Info<<"SPEED_ALLOWANCE t="<<t<<" Umax="<<um<<" limit="<<speedLimit<<" previous="<<previousSpeed<<" location="<<peakLoc<<endl;
+ } else if(allowingLast) Info<<"SPEED_ALLOWANCE_END t="<<t<<" Umax="<<um<<endl;
+ allowingLast=allowance;
+ previousSpeed=um;
+ if(invalid||lo<254.5||hi>295.0||(speedExceeded&&!allowance)) {
+ Info<<"FROM_REST_FIELD_LIMIT t="<<mesh.time().value()<<" Tmin="<<lo<<" Tmax="<<hi<<" Umax="<<um<<" limit="<<speedLimit<<" location="<<peakLoc<<endl;
+ const_cast<Time&>(mesh.time()).writeNow();
+ FatalErrorInFunction<<"From-rest field guard: stopping, not bounding fields."<<exit(FatalError);
+ }
+ #};
+ }

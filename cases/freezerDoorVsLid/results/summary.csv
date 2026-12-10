@@ -1,0 +1,9 @@
+run,quantity,0.5 s,1 s,2 s,3 s,5 s,10 s,15 s,20 s,25 s
+upright,cold_left_percent,100.0,91.5,53.4,47.4,39.7,33.9,31.7,37.8,44.3
+upright,own_air_inside_percent,96.9,85.6,51.4,46.0,37.5,27.3,20.0,22.2,22.2
+upright,out_cumulative_cabinet_areas,0.03,0.15,0.56,0.72,0.93,1.28,1.56,2.09,2.17
+upright,floor_pool_length_m,0.03,0.22,1.06,1.74,2.89,3.29,3.29,3.29,3.29
+chest,cold_left_percent,90.1,80.7,74.0,70.5,63.4,63.5,63.7,64.9,
+chest,own_air_inside_percent,88.2,76.7,69.6,66.1,58.8,56.2,53.7,52.4,
+chest,out_cumulative_cabinet_areas,0.22,0.55,1.02,1.40,2.04,2.54,2.70,2.83,
+chest,floor_pool_length_m,0.00,0.00,0.00,0.00,0.00,1.51,2.41,3.04,

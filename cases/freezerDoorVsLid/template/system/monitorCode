@@ -1,0 +1,53 @@
+
+ const fvMesh& mesh=refCast<const fvMesh>(obr_);
+ const scalar t=mesh.time().value();
+ if(mag(t/0.05-round(t/0.05))>1e-5 && mag(t-0.625)>1e-6 && mag(t-1.25)>1e-6) return true;
+ const label kind=KIND;
+ const auto& T=mesh.lookupObject<volScalarField>("T");
+ const auto& U=mesh.lookupObject<volVectorField>("U");
+ const auto& fz=mesh.lookupObject<volScalarField>("fz");
+ const auto& rho=mesh.lookupObject<volScalarField>("rho");
+ const auto& km=mesh.lookupObject<volScalarField>("dragMask");
+ scalar cold=0,ac=0,fc=0,froom=0,mt=0,out=0,in=0,q=0,pool=0,reach=0,slip=0;
+ const scalarField& V=mesh.V(); const auto& C=mesh.C();
+ forAll(V,i) {
+  const scalar a=V[i]/0.01;
+  if(inCab(C[i],kind)) {ac+=a;cold+=(294.15-T[i])*a;fc+=fz[i]*a;} else froom+=fz[i]*a;
+  mt+=rho[i]*fz[i]*a;
+  const scalar front=kind==0?0.70:0.85;
+  if(C[i].x()>front && C[i].y()<0.1 && T[i]<288.15) pool=max(pool,C[i].x()-front);
+  if(C[i].x()>front && C[i].y()<(kind==0?0.16:0.1) && T[i]<288.15) reach=max(reach,C[i].x()-front);
+  if(km[i]>999999) { vector ub;freezerMask(C[i],sqrt(V[i]/0.01),t,kind,0,ub);slip=max(slip,mag(U[i]-ub)); }
+ }
+ const auto& phi=mesh.lookupObject<surfaceScalarField>("phi");
+ const auto rf=fvc::interpolate(rho);
+ for(label f=0;f<mesh.nInternalFaces();++f) {
+  const vector c=mesh.Cf()[f];
+  bool opening=kind==0 ? mag(c.x()-0.64)<1e-7&&c.y()>0.16&&c.y()<1.64 : mag(c.y()-0.83)<1e-7&&c.x()>0.16&&c.x()<0.79;
+  if(opening) {
+   const scalar sign=kind==0 ? (mesh.Sf()[f].x()>0?1:-1) : (mesh.Sf()[f].y()>0?1:-1);
+   scalar fl=sign*phi[f]/rf()[f]/0.01;
+   out+=max(fl,scalar(0));in+=max(-fl,scalar(0));
+  }
+ }
+
+ forAll(mesh.boundary(),p) if(mesh.boundary()[p].coupled()) {
+  forAll(mesh.boundary()[p],f) {
+   const vector c=mesh.Cf().boundaryField()[p][f];
+   bool opening=kind==0 ? mag(c.x()-0.64)<1e-7&&c.y()>0.16&&c.y()<1.64 : mag(c.y()-0.83)<1e-7&&c.x()>0.16&&c.x()<0.79;
+   if(opening) {scalar sign=kind==0?(mesh.Sf().boundaryField()[p][f].x()>0?1:-1):(mesh.Sf().boundaryField()[p][f].y()>0?1:-1);
+   scalar fl=sign*phi.boundaryField()[p][f]/rf().boundaryField()[p][f]/0.01;out+=0.5*max(fl,scalar(0));in+=0.5*max(-fl,scalar(0));}
+  }
+ }
+ const auto& at=mesh.lookupObject<volScalarField>("alphat");
+ forAll(mesh.boundary(),p) if(mesh.boundary()[p].name()=="liner" || mesh.boundary()[p].name()=="food") {
+  const auto grad=T.boundaryField()[p].snGrad();
+  q+=sum((scalar(1.8e-5/0.71)+at.boundaryField()[p])*scalar(1005)*grad*mesh.magSf().boundaryField()[p])/0.01;
+ }
+ reduce(cold,sumOp<scalar>());reduce(ac,sumOp<scalar>());reduce(fc,sumOp<scalar>());reduce(froom,sumOp<scalar>());reduce(mt,sumOp<scalar>());
+ reduce(out,sumOp<scalar>());reduce(in,sumOp<scalar>());reduce(q,sumOp<scalar>());reduce(pool,maxOp<scalar>());reduce(reach,maxOp<scalar>());reduce(slip,maxOp<scalar>());
+ if(Pstream::master()) {
+  fileName dir=mesh.time().globalPath()/"postProcessing"/"monitors";mkDir(dir);
+  std::ofstream os((dir/"raw.csv").c_str(),std::ios::app);
+  os<<std::setprecision(12)<<t<<","<<cold/(39*ac)<<","<<out<<","<<in<<","<<fc<<","<<froom<<","<<fc+froom<<","<<mt<<","<<q<<","<<pool<<","<<reach<<","<<slip<<","<<mesh.time().elapsedClockTime()<<std::endl;
+ }
