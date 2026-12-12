@@ -1,0 +1,6 @@
+runs/
+log.*
+__pycache__/
+*.pyc
+src/*/Make/linux64*/
+src/*/lnInclude/

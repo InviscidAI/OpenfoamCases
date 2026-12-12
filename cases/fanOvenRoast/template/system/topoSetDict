@@ -1,0 +1,11 @@
+FoamFile
+{ version 2.0; format ascii; class dictionary; object topoSetDict; }
+actions
+(
+{ name fanUp; type cellSet; action new; source boxToCell; box (0 0.3 0) (0.025 0.39 0.01); }
+{ name fanUp; type cellZoneSet; action new; source setToCellZone; set fanUp; }
+{ name fanDown; type cellSet; action new; source boxToCell; box (0 0.1 0) (0.025 0.19 0.01); }
+{ name fanDown; type cellZoneSet; action new; source setToCellZone; set fanDown; }
+{ name channel; type cellSet; action new; source boxToCell; box (0 0.095 0) (0.025 0.395 0.01); }
+{ name channel; type cellZoneSet; action new; source setToCellZone; set channel; }
+);

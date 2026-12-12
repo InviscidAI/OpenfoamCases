@@ -1,0 +1,9 @@
+FoamFile
+{ version 2.0; format ascii; class dictionary; object export0; }
+functions { read { type readFields; libs (fieldFunctionObjects); fields (T U k p_rgh); } clipPlane {
+ type surfaces; libs (sampling); writeControl timeStep; writeInterval 1; surfaceFormat vtk;
+ formatOptions { vtk { format ascii; compression true; } }
+ fields (T U k p_rgh); interpolationScheme cell;
+ surfaces ( section { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0.25 0.245 0.005); normal (0 0 1); } interpolate false; } );
+}
+ }

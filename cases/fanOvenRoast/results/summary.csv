@@ -1,0 +1,51 @@
+quantity,unit,fan,still
+dial,F,325,350
+"walls, door, fan cover and the air at t = 0",K,435.93,449.82
+air within 10 F of its dial at 0 s,%,100,100
+air within 10 F of its dial at 0.5 s,%,91.7665,91.9589
+air within 10 F of its dial at 1 s,%,85.5133,86.6562
+air within 10 F of its dial at 2 s,%,76.8357,77.4003
+air within 10 F of its dial at 3 s,%,61.9682,15.8369
+air within 10 F of its dial at 6 s,%,57.4612,7.67328
+air within 10 F of its dial at 10 s,%,57.8634,5.4224
+air within 10 F of its dial at 30 s,%,57.0791,7.0489
+air within 10 F of its dial at 60 s,%,56.8171,7.80558
+air within 10 F of its dial at 90 s,%,56.7759,7.02572
+air within 10 F of its dial at 120 s,%,57.095,7.40924
+"air within 10 F of its dial, lowest from 3 s on",%,55.5921,5.194
+"air within 10 F of its dial, highest from 3 s on",%,61.9682,15.8369
+air more than 50 F below its dial at 0 s,%,0,0
+air more than 50 F below its dial at 0.5 s,%,4.45414,4.78021
+air more than 50 F below its dial at 1 s,%,8.15175,8.84275
+air more than 50 F below its dial at 2 s,%,11.4911,14.8808
+air more than 50 F below its dial at 3 s,%,13.702,19.3473
+air more than 50 F below its dial at 6 s,%,15.4126,31.7334
+air more than 50 F below its dial at 10 s,%,16.0382,48.2822
+air more than 50 F below its dial at 30 s,%,16.7866,53.2848
+air more than 50 F below its dial at 60 s,%,15.6146,52.2444
+air more than 50 F below its dial at 90 s,%,17.0885,52.6019
+air more than 50 F below its dial at 120 s,%,15.6707,52.146
+"air more than 50 F below its dial, lowest from 10 s on",%,15.3825,48.2822
+"air more than 50 F below its dial, highest from 10 s on",%,17.3999,54.8621
+"air in the pan, mean over 60-120 s",F,186.955,90.6753
+"coldest air in the pan, mean over 60-120 s",F,44.6241,40.1861
+"air in the oven, mean over 60-120 s",F,296.514,275.52
+"air above y = 0.40 m, mean over 60-120 s",F,308.666,332.549
+"air below y = 0.10 m, mean over 60-120 s",F,325.004,268.719
+"gross flow between bird and pan (x = 0.264, y 0.120-0.140) toward the door, mean over 60-120 s",m2/s per m,0,0.000131195
+"gross flow between bird and pan (x = 0.264, y 0.120-0.140) toward the back, mean over 60-120 s",m2/s per m,0.00456909,0.000101016
+"gross flow between bird and pan (x = 0.264, y 0.120-0.140), both ways, mean over 60-120 s",m2/s per m,0.00456909,0.000232211
+"gross flow over the breast (x = 0.264, y 0.330-0.490) toward the door, mean over 60-120 s",m2/s per m,0.00225343,0.00575416
+"gross flow over the breast (x = 0.264, y 0.330-0.490) toward the back, mean over 60-120 s",m2/s per m,0.013467,0.00201461
+"gross flow over the breast (x = 0.264, y 0.330-0.490), both ways, mean over 60-120 s",m2/s per m,0.0157205,0.00776877
+"gross flow under the pan (x = 0.264, y 0-0.117) toward the door, mean over 60-120 s",m2/s per m,0.0231763,0.00530213
+"gross flow under the pan (x = 0.264, y 0-0.117) toward the back, mean over 60-120 s",m2/s per m,0.00623208,0.0090009
+"gross flow under the pan (x = 0.264, y 0-0.117), both ways, mean over 60-120 s",m2/s per m,0.0294084,0.014303
+"mean air speed within 20 mm of the skin, mean over 60-120 s",m/s,0.38317,0.111859
+"mean air speed in the oven, mean over 60-120 s",m/s,0.4973,0.0959006
+"highest speed on the channel exit lines, mean over 60-120 s",m/s,1.97602,0.405805
+"highest speed on the channel exit lines, mean over 2-3 s (the fan fit's M)",m/s,2.04564,0.104293
+"convective heat into the skin, above the pan rim, mean over 90-120 s",W/m,915.563,492.783
+"convective heat into the skin, below the pan rim, mean over 90-120 s",W/m,158.35,70.7656
+"convective heat into the skin, all of it, mean over 90-120 s",W/m,1073.91,563.549
+"convective heat into the skin, all of it, at 120 s",W/m,1096.51,549.37

@@ -1,0 +1,80 @@
+#!/bin/bash
+# A fridge-cold turkey just put into a preheated home oven, with the convection fan on (dial 325 F) and off (dial
+# 350 F): a vertical 2-D section of the oven's cavity from the back wall to the door, one cell deep, buoyant
+# perfect-gas air (k-omega SST with buoyancy), from the door shutting to 120 s.
+#
+#   ./Allrun fan|still [nProcs]
+#   ./Allrun --setup-only fan|still [nProcs]
+#
+# fan           walls, door and fan cover at 435.93 K (325 F); the fan two force zones in its channel behind the
+#               cover, ramped on over 0-1 s, and the channel's air held at 435.93 K for the heating ring
+# still         walls, door and cover at 449.82 K (350 F); no force, no ring
+# nProcs        MPI ranks, default 2 (what both solved runs used: scotch, collated)
+# --setup-only  builds src/, writes the mesh and the run, checks the mesh, writes the t = 0 section, decomposes
+#               the run and stops before the solve
+#
+# The solver is ovenClosedFoam (src/ovenClosedFoam): OpenFOAM v2512's buoyantPimpleFoam without the pressure
+# reference pin for compressible flow. src/ovenTools builds libovenToolsProduction.so: the ring's constraint
+# (meteredTemperatureConstraint) and the monitor (ovenMonitor). Both go into $FOAM_USER_APPBIN and
+# $FOAM_USER_LIBBIN. scripts/make_case.py writes runs/<run>/'s constant/ and system/ from template/;
+# scripts/make_mesh.py writes mesh/oven.msh with gmsh, gmshToFoam reads it, scripts/merge_thin_cells.py joins eight
+# thin cells to their neighbours; make_case.py --fields writes 0/ and system/fvSolution; topoSet makes the fan's
+# and the channel's cell zones. When both runs have solved, scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v gmshToFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+command -v wmake > /dev/null || { echo "wmake is needed to compile src/" >&2; exit 1; }
+python3 -c "import gmsh, numpy" 2> /dev/null || { echo "python3 needs gmsh (pip install gmsh) and NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}; nproc=${2:-2}
+case "$run" in
+  fan|still) ;;
+  *) echo "usage: $0 [--setup-only] fan|still [nProcs]" >&2; exit 2 ;;
+esac
+
+# the library and the solver (wmake does nothing if they are up to date)
+wmake libso src/ovenTools > log.wmake.ovenTools 2>&1 \
+  || { echo "src/ovenTools did not compile: log.wmake.ovenTools" >&2; exit 1; }
+wmake src/ovenClosedFoam > log.wmake.ovenClosedFoam 2>&1 \
+  || { echo "src/ovenClosedFoam did not compile: log.wmake.ovenClosedFoam" >&2; exit 1; }
+
+r=runs/$run
+rm -rf "$r"
+mkdir -p runs
+python3 scripts/make_case.py "$run" "$r"
+python3 scripts/make_mesh.py "$r/mesh" > "$r/log.makeMesh" 2>&1 \
+  || { echo "$r: the mesh was not written, see log.makeMesh" >&2; exit 1; }
+(
+  cd "$r"
+  gmshToFoam -case mesh mesh/oven.msh > log.gmshToFoam 2>&1
+  # merge_thin_cells.py rewrites the boundary file, frontAndBack empty and every other patch a wall
+  python3 ../../scripts/merge_thin_cells.py mesh > log.mergeThinCells 2>&1
+  rm -rf mesh/constant/polyMesh/sets
+  mv mesh/constant/polyMesh constant/polyMesh
+)
+python3 scripts/make_case.py "$run" "$r" --fields
+(
+  cd "$r"
+  topoSet > log.topoSet 2>&1
+  checkMesh > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+  # the section at t = 0, before the solve writes its first
+  postProcess -dict system/export0 -time 0 > log.export0 2>&1
+  [ "$nproc" = 2 ] || foamDictionary system/decomposeParDict -entry numberOfSubdomains -set "$nproc" > /dev/null
+  decomposePar -fileHandler collated > log.decomposePar 2>&1
+)
+$setupOnly && { echo "set up, not solved: $r"; exit 0; }
+
+(
+  cd "$r"
+  mpirun -np "$nproc" ovenClosedFoam -parallel -fileHandler collated > log.ovenClosedFoam 2>&1
+  grep -q '^End' log.ovenClosedFoam || { echo "$r: the solve did not end, see log.ovenClosedFoam" >&2; exit 1; }
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.ovenClosedFoam" ] && grep -q '^End' "runs/$1/log.ovenClosedFoam"; }
+if solved fan && solved still; then
+  python3 scripts/extract_results.py runs results
+fi

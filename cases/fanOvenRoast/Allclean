@@ -1,0 +1,9 @@
+#!/bin/bash
+# Remove both runs and the build of src/; the committed inputs, scripts and results stay. The solver and library
+# installed in $FOAM_USER_APPBIN and $FOAM_USER_LIBBIN are left there.
+cd "${0%/*}" || exit 1
+rm -rf runs log.* scripts/__pycache__
+if command -v wclean > /dev/null; then
+  wclean src/ovenTools > /dev/null
+  wclean src/ovenClosedFoam > /dev/null
+fi
