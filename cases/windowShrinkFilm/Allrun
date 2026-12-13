@@ -1,0 +1,88 @@
+#!/bin/bash
+# An old single-glazed sash window over a desk in a winter study, the radiator on the far wall already hot: the
+# window bare and leaking round its sash, or with shrink film sealed across the inside of its frame. A vertical 2-D
+# section through the window and the desk, one cell deep (buoyantPimpleFoam, perfect gas, k-omega SST with buoyancy),
+# with heat-storing walls, side walls and furniture and the radiator behind its thermostatic valve (src/house94),
+# from rest at 15 C with 0 C outside, 0-300 s.
+#
+#   ./Allrun bare|film [nProcs]
+#   ./Allrun --setup-only bare|film [nProcs]
+#
+# bare          the glass's face holds single glazing's surface temperature (U 5.5 W/m2K); outdoor air at 0 C comes in
+#               through three slots in the glass (sill, meeting rail, head) at the published sash leak rate under a
+#               light breeze, the same mass leaving under the door
+# film          the same face holds the surface temperature of single glazing with film (U 3.0); sealed, no leaks
+# nProcs        MPI ranks, default 2 (what both solved runs used: scotch, collated)
+# --setup-only  builds src/house94, the mesh and the run, checks the mesh, writes the t = 0 section, decomposes the
+#               run and stops before the solve
+#
+# src/house94 is compiled into $FOAM_USER_LIBBIN as libhouse94.so (layeredWall, cellLayers, trvRadiator,
+# houseBudget). scripts/make_mesh.py writes runs/mesh's blockMeshDict and the dictionaries that cut the desk top, the
+# stool and the radiator's panel out of it; scripts/make_case.py writes runs/<run>'s constant/ and system/ from
+# scripts/design.json and template/, and, once the mesh is final (for bare, after the leak slots and the door's
+# undercut are split off as patches), its 0/. The solve compiles system/monitors (a coded function object) at its
+# start. When both runs have solved, scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v buoyantPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+command -v wmake > /dev/null || { echo "wmake is needed to compile src/house94" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}; nproc=${2:-2}
+case "$run" in
+  bare|film) ;;
+  *) echo "usage: $0 [--setup-only] bare|film [nProcs]" >&2; exit 2 ;;
+esac
+top=$PWD
+
+wmake libso src/house94 > log.wmake.house94 2>&1 \
+  || { echo "src/house94 did not compile: log.wmake.house94" >&2; exit 1; }
+
+# ---- the mesh, shared by both runs (62,639 cells)
+if [ ! -f runs/mesh/constant/polyMesh/owner ]; then
+  rm -rf runs/mesh
+  python3 scripts/make_mesh.py runs/mesh
+  (
+    cd runs/mesh
+    blockMesh > log.blockMesh 2>&1
+    topoSet -dict system/topoSetDict.air > log.topoSet.air 2>&1
+    subsetMesh air -overwrite > log.subsetMesh 2>&1
+    topoSet -dict system/topoSetDict.cut > log.topoSet.cut 2>&1
+    createPatch -overwrite > log.createPatch 2>&1
+  ) || { echo "runs/mesh: the mesh failed, see runs/mesh/log.*" >&2; exit 1; }
+fi
+
+# ---- the run at t = 0
+r=runs/$run
+[ -e "$r" ] && { echo "$r exists; remove it first (./Allclean removes runs/)" >&2; exit 1; }
+python3 scripts/make_case.py "$run" "$r" runs/mesh
+(
+  cd "$r"
+  topoSet > log.topoSet 2>&1                                  # house, furniture, radFins, radFront, radiator
+  if [ "$run" = bare ]; then                                  # the leak slots and the door's undercut
+    topoSet -dict system/topoSetDict.leaks > log.topoSet.leaks 2>&1
+    createPatch -overwrite -dict system/createPatchDict.leaks > log.createPatch.leaks 2>&1
+  fi
+  python3 "$top/scripts/make_case.py" --fields "$run" .
+  checkMesh > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+  postProcess -dict system/plane0 -fields '(T U)' -time 0 > log.plane0 2>&1
+  decomposePar -force -fileHandler collated > log.decomposePar 2>&1
+)
+if $setupOnly; then echo "set up, not solved: $r"; exit 0; fi
+
+# ---- 0-300 s
+(
+  cd "$r"
+  mpirun -np "$nproc" buoyantPimpleFoam -parallel -fileHandler collated > log.buoyantPimpleFoam 2>&1
+  grep -q '^End' log.buoyantPimpleFoam || { echo "$r: the solve did not end, see log.buoyantPimpleFoam" >&2; exit 1; }
+  reconstructPar -fileHandler collated > log.reconstructPar 2>&1
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.buoyantPimpleFoam" ] && grep -q '^End' "runs/$1/log.buoyantPimpleFoam"; }
+if solved bare && solved film; then
+  python3 scripts/extract_results.py runs results
+fi

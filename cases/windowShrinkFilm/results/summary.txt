@@ -1,0 +1,15 @@
+Over 0-95 s of flow (writes every 0.2 s):
+  feet lowest: bare 13.59 C at 23.4 s, film 14.07 C at 56.2 s
+  feet at 95 s: bare 14.66 C, film 15.28 C
+  film warmer at the feet on 89% of the writes, by 0.38 K on average; over the last quarter by 0.65 K (71.4-95 s, 119 writes; film warmer at 119 of them)
+  glass inner face: bare 4.30 C, film 9.17 C
+  heat through the glass: bare -44.5 W/m, film -25.9 W/m; radiator 271.5 and 270.5 W/m
+  bare leak: 0.9741 g/s per m in, carrying 16.1 W/m out of the room
+
+Over 0-300 s of flow (writes every 0.2 s):
+  feet lowest: bare 13.59 C at 23.4 s, film 14.07 C at 56.2 s
+  feet at 300 s: bare 14.98 C, film 15.29 C
+  film warmer at the feet on 96% of the writes, by 0.40 K on average; over the last quarter by 0.25 K (225-300 s, 376 writes; film warmer at 376 of them)
+  glass inner face: bare 4.42 C, film 9.27 C
+  heat through the glass: bare -49.7 W/m, film -31.2 W/m; radiator 264.2 and 262.5 W/m
+  bare leak: 0.9741 g/s per m in, carrying 16.3 W/m out of the room

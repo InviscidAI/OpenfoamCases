@@ -1,0 +1,25 @@
+quantity,unit,bare,film,note
+"feet lowest, 0-95 s",C,13.5921,14.0663,
+"feet lowest at, 0-95 s",s,23.4000,56.2000,
+feet at 95 s,C,14.6611,15.2786,
+"film minus bare at the feet, mean over the writes, 0-95 s",K,,0.3831,
+"writes with the film room warmer at the feet, 0-95 s",%,,88.8655,423 of 476 writes every 0.2 s
+"film minus bare at the feet, mean over the last quarter, 0-95 s",K,,0.6496,"71.4-95 s, 119 writes; film warmer at 119 of them"
+"feet range over the last quarter, 0-95 s",K,0.8119,0.2024,
+"glass inner face, time mean, 0-95 s",C,4.3040,9.1674,
+"heat through the glass, time mean, 0-95 s",W/m,-44.4607,-25.9115,
+"radiator output, time mean, 0-95 s",W/m,271.4977,270.5327,
+"leak in, time mean, 0-95 s",g/s per m,0.9741,,
+"heat the leak carries out of the room, time mean, 0-95 s",W/m,16.1227,,
+"feet lowest, 0-300 s",C,13.5921,14.0663,
+"feet lowest at, 0-300 s",s,23.4000,56.2000,
+feet at 300 s,C,14.9799,15.2863,
+"film minus bare at the feet, mean over the writes, 0-300 s",K,,0.4031,
+"writes with the film room warmer at the feet, 0-300 s",%,,96.4690,1448 of 1501 writes every 0.2 s
+"film minus bare at the feet, mean over the last quarter, 0-300 s",K,,0.2505,"225-300 s, 376 writes; film warmer at 376 of them"
+"feet range over the last quarter, 0-300 s",K,0.1561,0.4701,
+"glass inner face, time mean, 0-300 s",C,4.4247,9.2719,
+"heat through the glass, time mean, 0-300 s",W/m,-49.6547,-31.2491,
+"radiator output, time mean, 0-300 s",W/m,264.2284,262.5169,
+"leak in, time mean, 0-300 s",g/s per m,0.9741,,
+"heat the leak carries out of the room, time mean, 0-300 s",W/m,16.3023,,

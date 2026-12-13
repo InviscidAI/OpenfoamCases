@@ -1,0 +1,8 @@
+FoamFile { version 2.0; format ascii; class dictionary; object createPatchDict; }
+pointSync false;
+patches (
+{ name leakSill; patchInfo { type patch; } constructFrom set; set leakSillSet; }
+{ name leakMeeting; patchInfo { type patch; } constructFrom set; set leakMeetingSet; }
+{ name leakHead; patchInfo { type patch; } constructFrom set; set leakHeadSet; }
+{ name doorUndercut; patchInfo { type patch; } constructFrom set; set doorUndercutSet; }
+);

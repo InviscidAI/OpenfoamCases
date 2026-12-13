@@ -1,0 +1,117 @@
+monitors {
+ type coded; libs ("libutilityFunctionObjects.so"); name subject99Rework3Monitors;
+ executeControl timeStep; executeInterval 1; writeControl none;
+ codeOptions #{ -I@LIB_SRC@/transportModels/compressible/lnInclude -I@LIB_SRC@/thermophysicalModels/basic/lnInclude -I@LIB_SRC@/thermophysicalModels/specie/lnInclude -I@LIB_SRC@/TurbulenceModels/compressible/lnInclude -I@LIB_SRC@/TurbulenceModels/turbulenceModels/lnInclude -I@LIB_SRC@/finiteVolume/lnInclude -I@LIB_SRC@/thermoTools/lnInclude -I@HOUSE94@ #};
+ codeLibs #{ -lfiniteVolume -lmeshTools -lcompressibleTurbulenceModels -lfluidThermophysicalModels -L@USER_LIBBIN@ -lhouse94 #};
+ codeInclude #{
+ #include "fvCFD.H"
+ #include "layeredWall.H"
+ #include "processorPolyPatch.H"
+ #include "fvcSurfaceIntegrate.H"
+ #include "surfaceInterpolate.H"
+ #include "turbulentFluidThermoModel.H"
+ #include "fvcFlux.H"
+ #include "fvcSnGrad.H"
+ #include <fstream>
+ #include <iomanip>
+ #include <chrono>
+ #};
+ codeExecute #{
+ const fvMesh& mesh=refCast<const fvMesh>(obr_);
+ const auto& T=mesh.lookupObject<volScalarField>("T");
+ const auto& U=mesh.lookupObject<volVectorField>("U");
+ const auto& rho=mesh.lookupObject<volScalarField>("rho");
+ const auto& phi=mesh.lookupObject<surfaceScalarField>("phi");
+ const vectorField& C=mesh.C(); const scalarField& V=mesh.V();
+ scalar t=mesh.time().value(),dt=mesh.time().deltaTValue();
+ static bool first=true; static label lastSummary=-1;
+ const scalar boxes[10][4]={{.9,1.2,.05,.15},{.4,.7,.05,.15},{1.25,1.55,.05,.15},{2.,2.3,.05,.15},{3.,3.3,.05,.15},{1.4,1.6,1.1,1.25},{0,3.6,0,2.7},{0,3.6,0,.15},{0,3.6,0,.3},{0,3.6,2.2,2.7}};
+ scalarField vv(10,0),tt(10,0); scalar feetMax=-GREAT,feetMin=GREAT,tmin=GREAT,tmax=-GREAT,umax=0,mass=0,mt=0;
+ label warmCell=-1;
+ scalar pool14=-1,pool13=-1,glassLow=GREAT,deskFar=-1,floorFar=-1;
+ scalarField heights(4,-1); const scalar hx[]={.3,1.,2.,3.}; scalar radMin=GREAT,radMax=-GREAT,outMin=GREAT,outMax=-GREAT; scalar poolRelative=-1;
+ forAll(C,i) {
+  scalar x=C[i].x(),y=C[i].y();
+  for(label b=0;b<10;++b) if(x>boxes[b][0]&&x<boxes[b][1]&&y>boxes[b][2]&&y<boxes[b][3]) {vv[b]+=V[i];tt[b]+=V[i]*T[i];if(b==0){feetMin=min(feetMin,T[i]);feetMax=max(feetMax,T[i]);}}
+  bool rad=(x>3.47&&x<3.49||x>3.51&&x<3.55)&&y>.15&&y<.75; if(rad){radMin=min(radMin,T[i]);radMax=max(radMax,T[i]);}else{outMin=min(outMin,T[i]);outMax=max(outMax,T[i]);}
+  tmin=min(tmin,T[i]);if(T[i]>tmax){tmax=T[i];warmCell=i;}umax=max(umax,mag(U[i]));mass+=rho[i]*V[i];mt+=rho[i]*V[i]*T[i];
+  if(T[i]<287.15) {
+   if(y<.1)pool14=max(pool14,x);
+   if(y<.1)floorFar=max(floorFar,x);
+   if(x<.01&&y>=.75&&y<=2.15)glassLow=min(glassLow,y);
+   if(x<.75&&y>=.73&&y<.80)deskFar=max(deskFar,x);
+   for(label j=0;j<4;++j)if(mag(x-hx[j])<.011)heights[j]=max(heights[j],y);
+  }
+  if(T[i]<286.15&&y<.1)pool13=max(pool13,x);
+ }
+ for(label b=0;b<10;++b){reduce(vv[b],sumOp<scalar>());reduce(tt[b],sumOp<scalar>());}
+ reduce(feetMax,maxOp<scalar>());reduce(feetMin,minOp<scalar>());reduce(tmin,minOp<scalar>());reduce(tmax,maxOp<scalar>());reduce(umax,maxOp<scalar>());reduce(mass,sumOp<scalar>());reduce(mt,sumOp<scalar>());
+ label warmRank=(warmCell>=0 && mag(T[warmCell]-tmax)<1e-9)?Pstream::myProcNo():999999; reduce(warmRank,minOp<label>());
+ vector warmPos(vector::zero); if(Pstream::myProcNo()==warmRank)warmPos=C[warmCell];reduce(warmPos,sumOp<vector>());
+ reduce(pool14,maxOp<scalar>());reduce(pool13,maxOp<scalar>());reduce(glassLow,minOp<scalar>());reduce(deskFar,maxOp<scalar>());reduce(floorFar,maxOp<scalar>());
+ forAll(heights,j)reduce(heights[j],maxOp<scalar>());
+ reduce(radMin,minOp<scalar>());reduce(radMax,maxOp<scalar>());reduce(outMin,minOp<scalar>());reduce(outMax,maxOp<scalar>());
+ forAll(C,i)if(C[i].y()<.1&&T[i]<tt[6]/vv[6]-1)poolRelative=max(poolRelative,C[i].x());reduce(poolRelative,maxOp<scalar>());
+ auto rf=fvc::interpolate(rho); const auto& Cf=mesh.Cf(); const auto& Sf=mesh.Sf();
+ scalarField flows(8,0);scalar plumeArea=0,plumeTemp=0;
+ auto flowFace=[&](const vector& c,const vector& s,scalar ph,scalar rh,scalar temp,scalar factor) {
+  scalar q=ph/max(rh,VSMALL); scalar qy=q*(s.y()>0?1:-1),qx=q*(s.x()>0?1:-1);
+  if(mag(c.y()-1.0)<1e-8&&c.x()>0&&c.x()<.1)flows[0]+=factor*max(-qy,scalar(0));
+  if(mag(c.y()-.40)<1e-8&&c.x()>0&&c.x()<.50)flows[1]+=factor*max(-qy,scalar(0));
+  if(mag(c.y()-.65)<1e-8&&c.x()>1.25&&c.x()<1.70)flows[2]+=factor*max(-qy,scalar(0));
+  if(mag(c.x()-.50)<1e-8&&c.y()>0&&c.y()<.30){flows[3]+=factor*max(qx,scalar(0));flows[4]+=factor*max(-qx,scalar(0));}
+  if(mag(c.x()-.90)<1e-8&&c.y()>0&&c.y()<.30){flows[5]+=factor*max(qx,scalar(0));flows[6]+=factor*max(-qx,scalar(0));}
+  if(mag(c.y()-.75)<1e-8&&c.x()>3.47&&c.x()<3.60){flows[7]+=factor*max(qy,scalar(0));plumeArea+=factor*mag(s);plumeTemp+=factor*mag(s)*temp;}
+ };
+ auto tf=fvc::interpolate(T);
+ for(label f=0;f<mesh.nInternalFaces();++f)flowFace(Cf[f],Sf[f],phi[f],rf()[f],tf()[f],1);
+ forAll(mesh.boundaryMesh(),pi)if(isA<processorPolyPatch>(mesh.boundaryMesh()[pi]))forAll(phi.boundaryField()[pi],j)flowFace(Cf.boundaryField()[pi][j],Sf.boundaryField()[pi][j],phi.boundaryField()[pi][j],rf().boundaryField()[pi][j],tf().boundaryField()[pi][j],.5);
+ forAll(flows,j)reduce(flows[j],sumOp<scalar>());reduce(plumeArea,sumOp<scalar>());reduce(plumeTemp,sumOp<scalar>());
+ scalarField wallT(5,0),nodeT(5,0),wallQ(5,0),nodeMin(5,GREAT),nodeMax(5,-GREAT);
+ const wordList wn({"glass","facade","floor","ceiling","inner"});
+ forAll(wn,j){label pi=mesh.boundaryMesh().findPatchID(wn[j]); const auto& tp=T.boundaryField()[pi];const auto& lw=refCast<const layeredWallFvPatchScalarField>(tp);
+ scalar area=gSum(mesh.magSf().boundaryField()[pi]);wallT[j]=gSum(tp*mesh.magSf().boundaryField()[pi])/area;scalar a,at;lw.surfaceMean(a,at);nodeT[j]=at/a;wallQ[j]=lw.heatToAir(); if(first){OStringStream os;lw.write(os);IStringStream is(os.str());dictionary nd(is);scalarField vals("layer0",nd,tp.size());nodeMin[j]=gMin(vals);nodeMax[j]=gMax(vals);}}
+ auto sumphi=fvc::surfaceSum(mag(phi)); scalarField co(mesh.nCells());
+ forAll(co,i)co[i]=.5*dt*sumphi()[i]/(rho[i]*V[i]);
+ scalar comax=gMax(co);
+ fileName outdir=mesh.time().globalPath()/"postProcessing"/"monitors";if(Pstream::master())mkDir(outdir);
+
+ const wordList leakNames({"leakSill","leakMeeting","leakHead","doorUndercut"});
+ const auto& turb=mesh.lookupObject<compressible::turbulenceModel>(turbulenceModel::propertiesName);
+ const scalar cp=1005,cv=cp-8314.46261815324/28.96,To=273.15;
+ auto ft=fvc::flux(phi,T,"div(phi,h)");auto ta=fvc::interpolate(turb.alphaEff());auto sg=fvc::snGrad(T);auto kf=fvc::interpolate(.5*magSqr(U));
+ scalarField lflow(4,0),larea(4,0),ltemp(4,0),lH(4,0),lD(4,0),lM(4,0),sv(3,0),st(3,0);
+ const scalar sy[]={.7525,1.447093,2.1475};
+ forAll(C,i)for(label j=0;j<3;++j)if(C[i].x()>0&&C[i].x()<.05&&mag(C[i].y()-sy[j])<.02){sv[j]+=V[i];st[j]+=V[i]*T[i];}
+ forAll(leakNames,j){label pi=mesh.boundaryMesh().findPatchID(leakNames[j]);
+ const auto& ph=phi.boundaryField()[pi];const auto& ar=mesh.magSf().boundaryField()[pi];
+ lflow[j]=gSum(ph);larea[j]=gSum(ar);ltemp[j]=gSum(ar*T.boundaryField()[pi]);
+ lH[j]=gSum(cp*ft().boundaryField()[pi]-cv*To*ph);
+ lD[j]=gSum(-cp*ta().boundaryField()[pi]*sg().boundaryField()[pi]*ar);
+ lM[j]=gSum(ph*(kf().boundaryField()[pi]+9.81*mesh.Cf().boundaryField()[pi].component(vector::Y)));
+ }
+ for(label j=0;j<3;++j){reduce(sv[j],sumOp<scalar>());reduce(st[j],sumOp<scalar>());}
+ if(Pstream::master()){
+ bool fresh=!isFile(outdir/"leaks.csv");std::ofstream lf((outdir/"leaks.csv").c_str(),std::ios::app);lf<<std::setprecision(14);
+ if(fresh){lf<<"time_s,dt_s";forAll(leakNames,j)lf<<","<<leakNames[j]<<"_mass_out_kg_s,"<<leakNames[j]<<"_T_K,"<<leakNames[j]<<"_Hout_W,"<<leakNames[j]<<"_diffOut_W,"<<leakNames[j]<<"_mechOut_W";lf<<",sill_box_K,meeting_box_K,head_box_K,Hout_added_W,diffOut_added_W,mechOut_added_W\n";}
+ lf<<t<<','<<dt;forAll(leakNames,j)lf<<','<<lflow[j]<<','<<ltemp[j]/max(larea[j],VSMALL)<<','<<lH[j]<<','<<lD[j]<<','<<lM[j];for(label j=0;j<3;++j)lf<<','<<st[j]/max(sv[j],VSMALL);lf<<','<<sum(lH)<<','<<sum(lD)<<','<<sum(lM)<<'\n';
+ }
+
+ if(first && Pstream::master()){std::ofstream nf((outdir/"first_nodes.csv").c_str());nf<<std::setprecision(14)<<"patch,min_K,max_K\n";forAll(wn,j)nf<<wn[j]<<','<<nodeMin[j]<<','<<nodeMax[j]<<'\n';}
+ if(Pstream::master()) {
+  const bool newFile=!isFile(outdir/"monitors.csv");
+  std::ofstream out((outdir/"monitors.csv").c_str(),std::ios::app);out<<std::setprecision(14);
+  if(newFile)out<<"time_s,dt_s,epoch_s,feet_K,oldfeet_K,front_K,midfloor_K,farfloor_K,head_K,room_volume_K,low015_K,low030_K,upper_K,feet_min_K,feet_max_K,room_mass_K,Tmin_K,Tmax_K,Umax_m_s,pool14_x_m,pool13_x_m,h14_x03_m,h14_x1_m,h14_x2_m,h14_x3_m,glass_low14_y_m,desk_far14_x_m,floor_far14_x_m,glass_down_m2_s,window_floor_down_m2_s,desk_down_m2_s,x05_forward_m2_s,x05_backward_m2_s,x09_forward_m2_s,x09_backward_m2_s,plume_up_m2_s,plume_mean_K,rad_Tmin_K,rad_Tmax_K,outside_rad_Tmin_K,outside_rad_Tmax_K,pool_relative_x_m,glass_face_K,facade_face_K,floor_face_K,ceiling_face_K,inner_face_K,glass_node_K,facade_node_K,floor_node_K,ceiling_node_K,inner_node_K,glass_heat_W_m,facade_heat_W_m,floor_heat_W_m,ceiling_heat_W_m,inner_heat_W_m,Co_max,warmest_x_m,warmest_y_m,warmest_z_m,warmest_above_start\n";
+  double epoch=std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+  out<<t<<','<<dt<<','<<epoch;forAll(tt,b)out<<','<<tt[b]/max(vv[b],VSMALL);
+  out<<','<<feetMin<<','<<feetMax<<','<<mt/mass<<','<<tmin<<','<<tmax<<','<<umax<<','<<pool14<<','<<pool13;forAll(heights,j)out<<','<<heights[j];
+  out<<','<<(glassLow>1e10?-1:glassLow)<<','<<deskFar<<','<<floorFar;forAll(flows,j)out<<','<<flows[j];out<<','<<plumeTemp/max(plumeArea,VSMALL)<<','<<radMin<<','<<radMax<<','<<outMin<<','<<outMax<<','<<poolRelative;
+  forAll(wallT,j)out<<','<<wallT[j];forAll(nodeT,j)out<<','<<nodeT[j];forAll(wallQ,j)out<<','<<wallQ[j];out<<','<<comax<<','<<warmPos.x()<<','<<warmPos.y()<<','<<warmPos.z()<<','<<(tmax>288.15?1:0)<<'\n';
+  label summary=label(t/5);if(first||summary>lastSummary){Info<<"MONITOR t="<<t<<" feet_C="<<tt[0]/vv[0]-273.15<<" Tmin_K="<<tmin<<" Umax="<<umax<<" glassFace_C="<<wallT[0]-273.15<<" facadeFace_C="<<wallT[1]-273.15<<endl;lastSummary=summary;}
+ }
+ const scalar targets[]={5,10,15,20,30,45,60,90,120,180,240,300};bool snapshot=first;
+ for(scalar target:targets)if(mag(t-target)<1e-7)snapshot=true;
+ if(snapshot){fileName localDir=mesh.time().path()/"monitorSnapshots";mkDir(localDir);std::ofstream out((localDir/(mesh.time().timeName()+".csv")).c_str());out<<std::setprecision(14)<<"x,y,V,T,Ux,Uy,Co\n";forAll(C,i)out<<C[i].x()<<','<<C[i].y()<<','<<V[i]<<','<<T[i]<<','<<U[i].x()<<','<<U[i].y()<<','<<co[i]<<'\n';}
+ first=false;
+ #};
+}

@@ -1,0 +1,406 @@
+{
+ "room_real": {
+  "depth": 3.6,
+  "height": 2.7,
+  "width": 3.0,
+  "note": "upper-floor study in an old house, closed, no openings"
+ },
+ "start": {
+  "T_air_C": 15.0,
+  "T_air_K": 288.15,
+  "T_out_K": 273.15,
+  "T_back_K": 288.15,
+  "U": "0 (at rest)"
+ },
+ "windows": {
+  "glass_y": [
+   0.75,
+   2.15
+  ],
+  "x": 0.0,
+  "bare": {
+   "U_real": 5.5,
+   "K": 6.271929824561406,
+   "face_C": 4.274999999999999,
+   "deficit_K": 10.725000000000001,
+   "convective_W_per_m2": 26.8125,
+   "layers": [
+    [
+     0.004,
+     1.0,
+     2000000.0,
+     4
+    ]
+   ],
+   "Rsi": 0.4,
+   "Rback": 0.15544055944055937,
+   "Tback": 273.15,
+   "Tinit": 288.15
+  },
+  "film": {
+   "U_real": 3.0,
+   "K": 1.598360655737705,
+   "face_C": 9.149999999999999,
+   "deficit_K": 5.8500000000000005,
+   "convective_W_per_m2": 14.625000000000002,
+   "layers": [
+    [
+     0.004,
+     1.0,
+     2000000.0,
+     4
+    ]
+   ],
+   "Rsi": 0.4,
+   "Rback": 0.6216410256410256,
+   "Tback": 273.15,
+   "Tinit": 288.15
+  },
+  "note": "each run's window face is the patch 'glass'; only its Rback differs"
+ },
+ "facade": {
+  "U_real": 2.0483081506703558,
+  "K": 0.9072946124283954,
+  "face_C": 11.005799106192807,
+  "deficit_K": 3.9942008938071933,
+  "convective_W_per_m2": 9.985502234517984,
+  "layers": [
+   [
+    0.013,
+    0.5,
+    1300000.0,
+    6
+   ],
+   [
+    0.225,
+    0.77,
+    1700000.0,
+    10
+   ]
+  ],
+  "Rsi": 0.4,
+  "Rback": 0.7839700299700301,
+  "Tback": 273.15,
+  "Tinit": 288.15
+ },
+ "floor": {
+  "layers": [
+   [
+    0.022,
+    0.13,
+    800000.0,
+    8
+   ],
+   [
+    0.2,
+    0.1,
+    300000.0,
+    8
+   ]
+  ],
+  "Rsi": 0.4,
+  "Rback": 0.3,
+  "Tback": 288.15,
+  "Tinit": 288.15,
+  "note": "boards on joists, the void as a layer, room below"
+ },
+ "ceiling": {
+  "layers": [
+   [
+    0.02,
+    0.5,
+    1300000.0,
+    8
+   ]
+  ],
+  "Rsi": 0.4,
+  "Rback": 0.3,
+  "Tback": 288.15,
+  "Tinit": 288.15,
+  "note": "lath and plaster, room above"
+ },
+ "inner": {
+  "layers": [
+   [
+    0.02,
+    0.5,
+    1300000.0,
+    6
+   ],
+   [
+    0.1,
+    0.1,
+    200000.0,
+    6
+   ]
+  ],
+  "Rsi": 0.4,
+  "Rback": 0.3,
+  "Tback": 288.15,
+  "Tinit": 288.15,
+  "note": "plaster on studs, hall beyond"
+ },
+ "sideWalls": {
+  "areaPerVolume": 0.6666666666666666,
+  "h": 2.5,
+  "Tinit": 288.15,
+  "layers": [
+   [
+    0.013,
+    0.5,
+    1300000.0,
+    6
+   ],
+   [
+    0.215,
+    0.77,
+    1700000.0,
+    8
+   ]
+  ],
+  "zone": {
+   "x": [
+    0.0,
+    3.6
+   ],
+   "y": [
+    0.0,
+    2.7
+   ]
+  },
+  "note": "the two walls out of the plane, plaster on brick"
+ },
+ "furniture": {
+  "areaPerVolume": 3.0303030303030303,
+  "h": 2.5,
+  "Tinit": 288.15,
+  "layers": [
+   [
+    0.02,
+    0.3,
+    840000.0,
+    8
+   ]
+  ],
+  "zone": {
+   "x": [
+    0.3,
+    3.6
+   ],
+   "y": [
+    0.0,
+    1.2
+   ]
+  },
+  "note": "the zone x 0.30 to the inner wall, y 0-1.2 (Johra et al. 2017, 40 kg per m2 of floor)"
+ },
+ "solids": {
+  "stool": {
+   "x": [
+    0.0,
+    0.12
+   ],
+   "y": [
+    0.73,
+    0.75
+   ],
+   "note": "the sill board, its top level with the glass's bottom"
+  },
+  "desk_top": {
+   "x": [
+    0.5,
+    1.25
+   ],
+   "y": [
+    0.7,
+    0.73
+   ],
+   "note": "0.73 m (28.7 in) desk top, 0.75 m deep, 0.50 m back from the window so the floor under the window is open; meshed, adiabatic"
+  },
+  "radiator_panel": {
+   "x": [
+    3.49,
+    3.51
+   ],
+   "y": [
+    0.15,
+    0.75
+   ],
+   "note": "the K1's panel: an adiabatic solid; its fins behind it (x 3.51-3.55) are air, and 0.05 m of air lies between them and the inner wall"
+  }
+ },
+ "radiator": {
+  "name": "Stelrad Softline Compact K1 600 x 1000",
+  "real": {
+   "Q50": 980.0,
+   "Crad": 22469.5,
+   "qNom": 0.008002866698518872,
+   "output_W": 834.249843789808,
+   "water_W": 834.2498437898079,
+   "output_at_20C_dial_W": 558.3333333333334,
+   "Trad_C_at_20C": 52.32696632490399
+  },
+  "Q50": 326.6666666666667,
+  "n": 1.29,
+  "Crad": 7489.833333333333,
+  "qNom": 0.002667622232839624,
+  "cw": 4186.0,
+  "Tsupply": 343.15,
+  "Tclose": 294.239621547546,
+  "Xp": 2.0,
+  "fMax": 1.2328767123287672,
+  "tauSen": 600.0,
+  "TradInit": 332.2827253233994,
+  "TradInit_C": 59.13272532339943,
+  "TsenInit": 288.15,
+  "f_at_t0": 1.2328767123287672,
+  "power_at_t0_per_m": 278.0832812632693,
+  "valve_closes_above_C": 18.623868122888496,
+  "roomMin": [
+   0.0,
+   0.0,
+   -1.0
+  ],
+  "roomMax": [
+   3.6,
+   2.7,
+   2.0
+  ],
+  "sensorPoint": [
+   3.4,
+   0.7,
+   0.5
+  ],
+  "sensorRadius": 0.04,
+  "panel": {
+   "x": [
+    3.49,
+    3.51
+   ],
+   "y": [
+    0.15,
+    0.75
+   ],
+   "note": "solid, adiabatic: the K1's steel panel, room side"
+  },
+  "fins": {
+   "x": [
+    3.51,
+    3.55
+   ],
+   "y": [
+    0.15,
+    0.75
+   ],
+   "note": "cellZone radFins, air: the convector fins behind the panel, a porous resistance to horizontal flow only"
+  },
+  "front": {
+   "x": [
+    3.47,
+    3.49
+   ],
+   "y": [
+    0.15,
+    0.75
+   ],
+   "note": "cellZone radFront, air: the panel's front layer"
+  },
+  "zone": "radiator = radFins + radFront: trvRadiator's cells",
+  "note": "on from t = 0 at its steady output with 70 C flow and the valve fully open in the 15 C room; the body starts at that steady temperature (no warm-up from cold); the head is at 15 C and lags 10 min, so the valve stays fully open until the head passes valve_closes_above_C"
+ },
+ "leaks": {
+  "source": "AIVC TN44 Table 1.2, sliding (incl. sash) non-weatherstripped, median C 0.23 dm3/s/m at 1 Pa, n 0.6 (quartiles 0.18, 0.37); cross-checked against Historic Scotland TP1 Fig. 20 (4.35 dP^0.71 m3/h)",
+  "C_m3_s_per_m_Pa_n": 0.00023,
+  "n": 0.6,
+  "crack_real_m": 10.4,
+  "crack_m_per_m": 3.466666666666667,
+  "wind": {
+   "beaufort": 2,
+   "U_met_10m": 2.5722222222222224,
+   "U_eave": 1.801475606061168,
+   "H_eave": 9.0,
+   "rho_out": 1.2751627059794228,
+   "dynamic_Pa": 2.069151920037003,
+   "Cp_windward": 0.6,
+   "Cp_leeward": -0.3,
+   "Cp_inside": 0.15,
+   "dp_Pa": 0.9311183640166514,
+   "note": "ASHRAE Fundamentals ch.24 Eq. 4 and Table 1 (met station open terrain, house suburban); inside midway between windward and leeward; no stack pressure (rooms above and below)"
+  },
+  "q_m3_s_per_m_crack": 0.00022035898905788272,
+  "T_in_K": 273.15,
+  "slots": {
+   "sill": {
+    "y": [
+     0.75,
+     0.755
+    ],
+    "crack_m_per_m": 1.0,
+    "volume_m3_s": 0.00022035898905788272,
+    "mass_kg_s": 0.00028099356477393974,
+    "velocity_m_s": 0.0440717978115765,
+    "patch": "leakSill"
+   },
+   "meeting": {
+    "y": [
+     1.437209,
+     1.456977
+    ],
+    "crack_m_per_m": 1.4666666666666666,
+    "volume_m3_s": 0.0003231931839515613,
+    "mass_kg_s": 0.0004121238950017782,
+    "velocity_m_s": 0.016349311207586054,
+    "patch": "leakMeeting"
+   },
+   "head": {
+    "y": [
+     2.145,
+     2.15
+    ],
+    "crack_m_per_m": 1.0,
+    "volume_m3_s": 0.00022035898905788272,
+    "mass_kg_s": 0.00028099356477393974,
+    "velocity_m_s": 0.04407179781157748,
+    "patch": "leakHead"
+   }
+  },
+  "mass_kg_s": 0.0009741110245496577,
+  "volume_m3_s": 0.0007639111620673267,
+  "heat_W_per_m_at_15C": 14.68472369508609,
+  "room_air_changes_per_h": 0.2829300600249358,
+  "outlet": {
+   "patch": "doorUndercut",
+   "x": 3.6,
+   "y": [
+    0.0,
+    0.01
+   ],
+   "mass_kg_s": 0.0009741110245496577,
+   "velocity_m_s": 0.08058612533395577,
+   "note": "the shut door's undercut to the hall at the inner wall's floor, the same mass as enters"
+  },
+  "film": "none: the film over the trim seals the sash; the film run has no leak"
+ },
+ "feet": {
+  "x": [
+   0.9,
+   1.2
+  ],
+  "y": [
+   0.05,
+   0.15
+  ],
+  "note": "the number: volume-mean air T at the feet of the person at the desk"
+ },
+ "head": {
+  "x": [
+   1.4,
+   1.6
+  ],
+  "y": [
+   1.1,
+   1.25
+  ],
+  "note": "a seated head"
+ }
+}
