@@ -1,0 +1,135 @@
+monitors
+{
+ type coded;
+ libs ("libutilityFunctionObjects.so");
+ name subject100Monitors;
+ executeControl timeStep;
+ writeControl timeStep;
+ codeInclude
+ #{
+ #include "fvCFD.H"
+ #include "layeredWall.H"
+ #include "processorFvPatch.H"
+ #include <fstream>
+ #include <iomanip>
+ #include <chrono>
+ #};
+ codeOptions
+ #{
+ -I@HOUSE94@ -I@LIB_SRC@/thermoTools/lnInclude
+ #};
+ codeLibs
+ #{
+ -L@USER_LIBBIN@ -lhouse94
+ #};
+ codeExecute
+ #{
+ const fvMesh& m=mesh();
+ const auto& T=m.lookupObject<volScalarField>("T");
+ const auto& U=m.lookupObject<volVectorField>("U");
+ const auto& rho=m.lookupObject<volScalarField>("rho");
+ const auto& p=m.lookupObject<volScalarField>("p");
+ const auto& phi=m.lookupObject<surfaceScalarField>("phi");
+ const vectorField& C=m.C(); const scalarField& V=m.V();
+ scalarList a(64,0);
+ // Means over sofa, feet, head, under seat, room, floor15, floor30.
+ const scalar xmin[]={1.10,1.90,1.25,1.10,0,0,0};
+ const scalar xmax[]={2.30,2.30,1.45,1.75,5,5,5};
+ const scalar ymin[]={.05,.05,1.05,0,0,0,0};
+ const scalar ymax[]={1.25,.15,1.25,.15,2.44,.15,.30};
+ scalarList vs(7,0),ts(7,0);scalar mass=0,mt=0;
+ scalar tmin=GREAT,tmax=-GREAT,smin=GREAT,umax=0,cold17=-1,cold15=-1,lowUnder=GREAT,prsum=0,prvol=0;
+ scalarList heights(3,-1);const scalar probes[]={.5,2.,4.};
+ forAll(C,i) {
+  const scalar x=C[i].x(),y=C[i].y();
+  for(label b=0;b<7;b++) if(x>xmin[b]&&x<xmax[b]&&y>ymin[b]&&y<ymax[b]) {vs[b]+=V[i];ts[b]+=V[i]*T[i];if(b==0)smin=min(smin,T[i]);}
+  if(x>0&&x<5) {
+   mass+=rho[i]*V[i];mt+=rho[i]*V[i]*T[i];tmin=min(tmin,T[i]);tmax=max(tmax,T[i]);umax=max(umax,mag(U[i]));
+   if(y<.10) {if(T[i]<290.15)cold17=max(cold17,x);if(T[i]<288.15)cold15=max(cold15,x);}
+   if(x<.30&&T[i]<290.15)lowUnder=min(lowUnder,y);
+   if(mag(y-.71)<.015) {prsum+=p[i]*V[i];prvol+=V[i];}
+   for(label b=0;b<3;b++)if(mag(x-probes[b])<.013&&T[i]<290.15)heights[b]=max(heights[b],y);
+  }
+ }
+ for(label b=0;b<7;b++){reduce(vs[b],sumOp<scalar>());reduce(ts[b],sumOp<scalar>());a[b]=ts[b]/max(vs[b],SMALL);}
+ reduce(mass,sumOp<scalar>());reduce(mt,sumOp<scalar>());a[7]=mt/max(mass,SMALL);
+ reduce(tmin,minOp<scalar>());reduce(tmax,maxOp<scalar>());reduce(smin,minOp<scalar>());reduce(umax,maxOp<scalar>());
+ reduce(cold17,maxOp<scalar>());reduce(cold15,maxOp<scalar>());reduce(lowUnder,minOp<scalar>());
+ a[8]=smin;a[9]=tmin;a[10]=tmax;a[11]=umax;a[12]=cold17;a[13]=cold15;a[14]=lowUnder==GREAT?-1:lowUnder;
+ for(label b=0;b<3;b++){reduce(heights[b],maxOp<scalar>());a[15+b]=heights[b];}
+ reduce(prsum,sumOp<scalar>());reduce(prvol,sumOp<scalar>());
+ // Gross volume flows through internal mesh faces; orient consistently toward +x.
+ scalarList flows(10,0); // band +/-, x.6 lower+/-, upper+/-, x2.5 lower+/-, upper+/-
+ const auto& fc=m.faceCentres();const auto& sf=m.faceAreas();const auto& own=m.faceOwner();const auto& nei=m.faceNeighbour();
+ for(label f=0;f<m.nInternalFaces();f++) {
+  const scalar x=fc[f].x(),y=fc[f].y();label slot=-1;
+  if(mag(x)<1e-7&&y>.70&&y<.72)slot=0;
+  if(mag(x-.60)<1e-7)slot=y<.30?2:4;
+  if(mag(x-2.50)<1e-7)slot=y<.30?6:8;
+  if(slot>=0) {scalar rf=.5*(rho[own[f]]+rho[nei[f]]);scalar q=phi[f]/rf*(sf[f].x()>0?1:-1)/.1;if(q>=0)flows[slot]+=q;else flows[slot+1]-=q;}
+ }
+ // If a diagnostic plane crosses a processor boundary, include each face once (positive-x owner side).
+ forAll(m.boundary(),b)if(isA<processorFvPatch>(m.boundary()[b])) {
+  const auto& pc=m.Cf().boundaryField()[b];const auto& ps=m.Sf().boundaryField()[b];const auto& ph=phi.boundaryField()[b];
+  const auto& rr=rho.boundaryField()[b];
+  forAll(pc,j)if(ps[j].x()>SMALL) {scalar x=pc[j].x(),y=pc[j].y();label slot=-1;
+   if(mag(x)<1e-7&&y>.70&&y<.72)slot=0;
+   if(mag(x-.60)<1e-7)slot=y<.30?2:4;
+   if(mag(x-2.50)<1e-7)slot=y<.30?6:8;
+   if(slot>=0){scalar q=ph[j]/rr[j]/.1;if(q>=0)flows[slot]+=q;else flows[slot+1]-=q;}
+  }
+ }
+ for(label k=0;k<10;k++){reduce(flows[k],sumOp<scalar>());a[18+k]=flows[k];}
+ // Outlet volume flow and outdoor pressure.
+ scalar throat=0,pa=0,ar=0;
+ label th=m.boundaryMesh().findPatchID("throat"),od=m.boundaryMesh().findPatchID("outdoor");
+ if(th>=0)forAll(phi.boundaryField()[th],j)throat+=phi.boundaryField()[th][j]/rho.boundaryField()[th][j]/.1;
+ if(od>=0)forAll(p.boundaryField()[od],j){scalar z=m.magSf().boundaryField()[od][j];pa+=p.boundaryField()[od][j]*z;ar+=z;}
+ reduce(throat,sumOp<scalar>());reduce(pa,sumOp<scalar>());reduce(ar,sumOp<scalar>());a[28]=throat;a[29]=pa/max(ar,SMALL)-prsum/max(prvol,SMALL);
+ // Layered-wall face means and first-node means, directly via the unchanged library API.
+ const wordList wn({"glass","facade","floor","ceiling","inner"});
+ forAll(wn,k) {
+  label b=m.boundaryMesh().findPatchID(wn[k]);scalar aa=0,tt=0,na=0,nt=0;
+  if(b>=0){forAll(T.boundaryField()[b],j){scalar z=m.magSf().boundaryField()[b][j];aa+=z;tt+=z*T.boundaryField()[b][j];}
+   if(isA<layeredWallFvPatchScalarField>(T.boundaryField()[b]))refCast<const layeredWallFvPatchScalarField>(T.boundaryField()[b]).surfaceMean(na,nt);
+  }
+  reduce(aa,sumOp<scalar>());reduce(tt,sumOp<scalar>());
+  // surfaceMean already globally reduces its outputs in libhouse94.
+  a[30+2*k]=tt/max(aa,SMALL);a[31+2*k]=nt/max(na,SMALL);
+ }
+ static bool first=(m.time().value()<1);
+ if(first) {
+  const scalar expected[]={285.86089999999996,287.79555180180176,293.14999999999998,293.14999999999998,293.14999999999998};
+  scalar worst=0;
+  forAll(wn,k) {label b=m.boundaryMesh().findPatchID(wn[k]); scalar err=0;
+   if(b>=0) {OStringStream os;T.boundaryField()[b].write(os);IStringStream is(os.str());dictionary dict(is);scalarField nodes("layer0",dict,T.boundaryField()[b].size());forAll(nodes,j)err=max(err,mag(nodes[j]-expected[k]));}
+   reduce(err,maxOp<scalar>());worst=max(worst,err);if(Pstream::master())Info<<"FIRST_NODE "<<wn[k]<<" face_K="<<a[30+2*k]<<" node_K="<<a[31+2*k]<<" expected_K="<<expected[k]<<" max_error_K="<<err<<endl;
+  }
+  if(worst>.01) {if(Pstream::master()){std::ofstream stop((m.time().globalPath()/"FIRST_NODE_FAILED").c_str());stop<<worst<<std::endl;}const_cast<Time&>(m.time()).writeAndEnd();}
+  first=false;
+ }
+ if(Pstream::master()) {
+  const fileName dir=m.time().globalPath()/"postProcessing"/"monitors";mkDir(dir);
+  static std::ofstream out((dir/"monitors.csv").c_str());static bool header=false;
+  if(!header){out<<"time_s,sofa_K,feet_K,head_K,underSeat_K,room_volume_K,low15_K,low30_K,room_mass_K,sofa_min_K,room_min_K,room_max_K,Umax_m_s,cold17_x_m,cold15_x_m,lowest_cold_under_band_m,cold17_height_x05_m,cold17_height_x2_m,cold17_height_x4_m,band_in_m3s_per_m,band_out_m3s_per_m,x06_low_plus,x06_low_minus,x06_high_plus,x06_high_minus,x25_low_plus,x25_low_minus,x25_high_plus,x25_high_minus,throat_m3s_per_m,outdoor_minus_room_Pa,glass_face_K,glass_node0_K,facade_face_K,facade_node0_K,floor_face_K,floor_node0_K,ceiling_face_K,ceiling_node0_K,inner_face_K,inner_node0_K,deltaT_s,elapsed_wall_s\n";header=true;}
+  static auto start=std::chrono::steady_clock::now();scalar wall=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
+  out<<std::setprecision(14)<<m.time().value();for(label k=0;k<40;k++)out<<","<<a[k];out<<","<<m.time().deltaTValue()<<","<<wall<<std::endl;
+  static scalar next=0;if(m.time().value()>=next-SMALL){Info<<"SUBJECT100 t="<<m.time().value()<<" sofa="<<a[0]-273.15<<" C feet="<<a[1]-273.15<<" C Tmin="<<tmin-273.15<<" C band="<<flows[0]-flows[1]<<" m3/s/m Umax="<<umax<<" m/s"<<endl;next+=5;}
+ }
+ scalar target=600;
+ if(Pstream::master()){std::ifstream end((m.time().globalPath().path()/"end_target").c_str());if(end)end>>target;}
+ Pstream::broadcast(target);
+ if(m.time().value()>=target-1e-8)const_cast<Time&>(m.time()).writeAndEnd();
+ // Courant-limiting cell diagnostics at 30 and 60 s, one file per rank.
+ static label diagnostic=0;scalar when=diagnostic==0?30:60;
+ if(diagnostic<2&&m.time().value()>=when-SMALL) {
+  scalarField rates(m.nCells(),0);
+  for(label f=0;f<m.nInternalFaces();f++){scalar q=mag(phi[f]);rates[own[f]]+=q;rates[nei[f]]+=q;}
+  forAll(m.boundary(),b){const labelUList& cells=m.boundary()[b].faceCells();forAll(cells,j)rates[cells[j]]+=mag(phi.boundaryField()[b][j]);}
+  const fileName dir=m.time().globalPath()/"postProcessing"/"monitors";mkDir(dir);
+  std::ofstream co((dir/("courant_"+Foam::name(label(when))+"_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str());co<<"cell,x,y,z,volume_m3,dx_m,dy_m,U_m_s,Co\n"<<std::setprecision(14);
+  forAll(C,i){scalar dx=0,dy=0;const cell& cc=m.cells()[i];forAll(cc,j){label f=cc[j];dx=max(dx,mag(fc[f].x()-C[i].x())*2);dy=max(dy,mag(fc[f].y()-C[i].y())*2);}co<<i<<","<<C[i].x()<<","<<C[i].y()<<","<<C[i].z()<<","<<V[i]<<","<<dx<<","<<dy<<","<<mag(U[i])<<","<<.5*m.time().deltaTValue()*rates[i]/(rho[i]*V[i])<<"\n";}
+  diagnostic++;
+ }
+ #};
+}

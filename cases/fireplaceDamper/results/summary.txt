@@ -1,0 +1,16 @@
+The air at the seated person's ankles (x 1.75-2.05, y 0.05-0.15, 180 cells), from the section every 0.2 s:
+    0 s: open 20.00 C (68.0 F), shut 20.00 C (68.0 F)
+   15 s: open 16.70 C (62.1 F), shut 20.01 C (68.0 F)
+   30 s: open 17.23 C (63.0 F), shut 18.34 C (65.0 F)
+   60 s: open 17.57 C (63.6 F), shut 18.60 C (65.5 F)
+  100 s: open 16.55 C (61.8 F), shut 18.63 C (65.5 F)
+  lowest over 0-100 s: open 16.55 C (61.8 F) at 100.0 s, shut 18.34 C (65.0 F) at 29.8 s
+  first below 19.5 C: open at 13.0 s, shut at 18.0 s
+  over 30-100 s shut is warmer by 1.32 K on average
+  the section's sofa box matches the sofa monitor to 0.0000 K
+
+The room (monitors):
+  100 s: sofa box open 19.07 C, shut 19.83 C; room open 19.50 C, shut 19.80 C; under 0.15 m open 17.29 C, shut 18.88 C
+  300 s: sofa box open 18.53 C, shut 19.35 C; room open 19.19 C, shut 19.64 C; under 0.15 m open 16.46 C, shut 18.39 C
+  600 s: sofa box open 18.29 C, shut 19.25 C; room open 19.05 C, shut 19.57 C; under 0.15 m open 16.23 C, shut 18.24 C
+  over 0-100 s: open 77.8 m3/h in at the gap (0.03 back out) against 80.0 out at the throat; shut 20.2 (0.06) against 20.0

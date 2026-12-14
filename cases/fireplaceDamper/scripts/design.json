@@ -1,0 +1,368 @@
+{
+ "room_real": {
+  "depth": 5.0,
+  "height": 2.44,
+  "width": 4.0,
+  "note": "ground-floor living room of a two-storey house; window wall at x = 0, the fireplace in the interior chimney wall at x = 5.0; heating off for the night"
+ },
+ "start": {
+  "T_air_C": 20.0,
+  "T_air_K": 293.15,
+  "T_out_K": 273.15,
+  "T_back_K": 293.15,
+  "U": "0 (at rest)"
+ },
+ "glass": {
+  "U_real": 2.8,
+  "K": 1.4308176100628929,
+  "face_C": 12.72,
+  "deficit_K": 7.279999999999999,
+  "convective_W_per_m2": 18.2,
+  "layers": [
+   [
+    0.004,
+    1.0,
+    2000000.0,
+    4
+   ]
+  ],
+  "Rsi": 0.4,
+  "Rback": 0.694901098901099,
+  "Tback": 273.15,
+  "Tinit": 293.15,
+  "y": [
+   0.72,
+   2.1
+  ],
+  "x": 0.0,
+  "note": "the same in both runs"
+ },
+ "facade": {
+  "U_real": 2.0483081506703558,
+  "K": 0.9072946124283954,
+  "face_C": 14.674398808257076,
+  "deficit_K": 5.3256011917429245,
+  "convective_W_per_m2": 13.314002979357312,
+  "layers": [
+   [
+    0.013,
+    0.5,
+    1300000.0,
+    6
+   ],
+   [
+    0.225,
+    0.77,
+    1700000.0,
+    10
+   ]
+  ],
+  "Rsi": 0.4,
+  "Rback": 0.7839700299700301,
+  "Tback": 273.15,
+  "Tinit": 293.15,
+  "y": [
+   [
+    0.0,
+    0.7
+   ],
+   [
+    2.1,
+    2.44
+   ]
+  ],
+  "x": 0.0,
+  "note": "solid brick outside wall (13 mm plaster on 225 mm brick) below the gap band and above the window's head"
+ },
+ "floor": {
+  "layers": [
+   [
+    0.022,
+    0.13,
+    800000.0,
+    8
+   ],
+   [
+    0.2,
+    0.1,
+    300000.0,
+    8
+   ]
+  ],
+  "Rsi": 0.4,
+  "Rback": 0.3,
+  "Tback": 293.15,
+  "Tinit": 293.15,
+  "note": "boards on joists over the basement"
+ },
+ "ceiling": {
+  "layers": [
+   [
+    0.02,
+    0.5,
+    1300000.0,
+    8
+   ]
+  ],
+  "Rsi": 0.4,
+  "Rback": 0.3,
+  "Tback": 293.15,
+  "Tinit": 293.15,
+  "note": "plaster, bedrooms above"
+ },
+ "inner": {
+  "layers": [
+   [
+    0.013,
+    0.5,
+    1300000.0,
+    6
+   ],
+   [
+    0.215,
+    0.77,
+    1700000.0,
+    8
+   ]
+  ],
+  "Rsi": 0.4,
+  "Rback": 0.3,
+  "Tback": 293.15,
+  "Tinit": 293.15,
+  "x": 5.0,
+  "y": [
+   [
+    0.76,
+    2.44
+   ]
+  ],
+  "note": "the chimney wall, plaster on brick, above the fireplace opening"
+ },
+ "sideWalls": {
+  "areaPerVolume": 0.5,
+  "h": 2.5,
+  "Tinit": 293.15,
+  "layers": [
+   [
+    0.013,
+    0.5,
+    1300000.0,
+    6
+   ],
+   [
+    0.215,
+    0.77,
+    1700000.0,
+    8
+   ]
+  ],
+  "zone": {
+   "x": [
+    0.0,
+    5.0
+   ],
+   "y": [
+    0.0,
+    2.44
+   ]
+  },
+  "note": "the two walls out of the plane, plaster on brick, put back in every room cell"
+ },
+ "furniture": {
+  "areaPerVolume": 2.9550827423167845,
+  "h": 2.5,
+  "Tinit": 293.15,
+  "layers": [
+   [
+    0.02,
+    0.3,
+    840000.0,
+    8
+   ]
+  ],
+  "zone": {
+   "x": [
+    0.3,
+    5.0
+   ],
+   "y": [
+    0.0,
+    1.2
+   ]
+  },
+  "note": "40 kg per m2 of floor (Johra, Heiselberg and Le Dreau 2017) as a 4 cm slab of wood, both faces, over x 0.30 to the far wall, y 0-1.2"
+ },
+ "fireplace": {
+  "opening": {
+   "x": 5.0,
+   "y": [
+    0.0,
+    0.76
+   ],
+   "note": "a 36 x 30 in masonry fireplace opening, hearth flush with the floor"
+  },
+  "firebox": {
+   "x": [
+    5.0,
+    5.45
+   ],
+   "y": [
+    0.0,
+    0.76
+   ],
+   "note": "0.45 m (18 in) deep; its faces adiabatic"
+  },
+  "throat": {
+   "x": [
+    5.2,
+    5.4
+   ],
+   "y": 0.76,
+   "note": "patch 'throat' in the firebox's roof, where the damper sits; the flow leaves here"
+  }
+ },
+ "runs": {
+  "open": {
+   "Q_real_m3h": 80.0,
+   "Q_per_m_m3s": 0.005555555555555556,
+   "throat_speed_m_s": 0.027777777777777776,
+   "band_superficial_speed_m_s": 0.27777777777777757,
+   "gap_dp_Pa": 2.1868738358452413,
+   "source": "BRE 2015, 17 dwellings, unlit open chimneys, 7-day means 5-150 m3/h, average 75.5-80.8; SAP 10.2 adopts 80 m3/h (S10TP-02, issue 1.2, 2022)"
+  },
+  "shut": {
+   "Q_real_m3h": 20.0,
+   "Q_per_m_m3s": 0.001388888888888889,
+   "throat_speed_m_s": 0.006944444444444444,
+   "band_superficial_speed_m_s": 0.06944444444444439,
+   "gap_dp_Pa": 0.13667961474032758,
+   "source": "SAP 2012, 'chimney fitted with a damper', 20 m3/h (S10TP-02 Table 1; the class's figure came from 400 m3/h at 50 Pa divided by 20)"
+  }
+ },
+ "gap": {
+  "band": {
+   "x": [
+    -0.25,
+    0.0
+   ],
+   "y": [
+    0.7,
+    0.72
+   ]
+  },
+  "free_area_real_m2": 0.02,
+  "free_area_per_m": 0.005,
+  "phi": 0.24999999999999978,
+  "Cd": 0.6,
+  "L": 0.25,
+  "F_forchheimer": 177.7777777777781,
+  "d_darcy": 0.0,
+  "check": {
+   "dp_Pa": 2.0,
+   "Q_per_m_m3s": 0.005312887604683539
+  },
+  "note": "Q = Cd a sqrt(2 dp / rho), a door-gap rule; the band is one cell high; k held at 1e-10 in it so that heat does not diffuse through it",
+  "band_check": {
+   "t_s": 20,
+   "rho_kg_m3": 1.2751555563014265,
+   "target_m3s_per_m": 0.005312887604683539,
+   "Q_m3s_per_m": 0.005206339449831539,
+   "error_pct": -2.005466006058043,
+   "F_original_per_m": 177.7777777777781,
+   "F_corrected_per_m": 170.7187323144865,
+   "corrected_Q_m3s_per_m": 0.005310900074566396,
+   "corrected_error_pct": -0.03740960217925027,
+   "note": "the study's isothermal check on the mesh at 2 Pa (outdoor patch to throat, 273.15 K, no gravity, no walls' heat, 20 s): the band passed 2.0% less than the rule, so F was corrected once by the square of the ratio; both runs use F_corrected_per_m"
+  }
+ },
+ "outdoors": {
+  "x": [
+   -0.55,
+   -0.25
+  ],
+  "y": [
+   0.4,
+   1.0
+  ],
+  "T_K": 273.15,
+  "note": "a small meshed space beyond the band, its far face the open patch 'outdoor' at the outdoor air's hydrostatic pressure, so the inlet lies off the budget box"
+ },
+ "solids": {
+  "sofa_seat": {
+   "x": [
+    1.05,
+    1.8
+   ],
+   "y": [
+    0.15,
+    0.45
+   ],
+   "note": "seat on legs: 0.15 m of air under it"
+  },
+  "sofa_back": {
+   "x": [
+    0.85,
+    1.05
+   ],
+   "y": [
+    0.15,
+    0.85
+   ],
+   "note": "the back, 0.85 m clear of the window wall"
+  }
+ },
+ "sofa_number": {
+  "x": [
+   1.1,
+   2.3
+  ],
+  "y": [
+   0.05,
+   1.25
+  ],
+  "note": "the sofa box: volume-mean air T over the air cells a seated person occupies, from the feet in front of the seat to the head above it; a per-step monitor (sofa_K), the number first planned for the clip"
+ },
+ "feet": {
+  "x": [
+   1.9,
+   2.3
+  ],
+  "y": [
+   0.05,
+   0.15
+  ],
+  "note": "monitor only"
+ },
+ "head": {
+  "x": [
+   1.25,
+   1.45
+  ],
+  "y": [
+   1.05,
+   1.25
+  ],
+  "note": "monitor only"
+ },
+ "hand": {
+  "open": {
+   "air_changes_per_h": 1.639344262295082,
+   "air_loss_W_per_m_at_20K": 134.58044444444445
+  },
+  "shut": {
+   "air_changes_per_h": 0.4098360655737705,
+   "air_loss_W_per_m_at_20K": 33.64511111111111
+  }
+ },
+ "ankles": {
+  "x": [
+   1.75,
+   2.05
+  ],
+  "y": [
+   0.05,
+   0.15
+  ],
+  "note": "the clip's number: area mean of the section's cell T over the cells whose centres lie in the box (180 cells), the air round a seated person's drawn ankles and feet; read from the section planes, no monitor"
+ }
+}

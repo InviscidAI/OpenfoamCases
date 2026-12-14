@@ -1,0 +1,35 @@
+quantity,unit,open,shut,note
+"ankles at 0 s",C,20.0000,20.0000,
+"ankles at 0 s",F,68.0000,68.0000,
+"ankles at 15 s",C,16.7038,20.0057,
+"ankles at 15 s",F,62.0668,68.0103,
+"ankles at 30 s",C,17.2279,18.3447,
+"ankles at 30 s",F,63.0102,65.0205,
+"ankles at 60 s",C,17.5738,18.5973,
+"ankles at 60 s",F,63.6329,65.4751,
+"ankles at 100 s",C,16.5494,18.6264,
+"ankles at 100 s",F,61.7890,65.5275,
+"ankles lowest, 0-100 s",C,16.5494,18.3428,
+"ankles lowest, 0-100 s",F,61.7890,65.0171,
+"ankles lowest at",s,100.0000,29.8000,
+"ankles first below 19.5 C",s,13.0000,18.0000,
+"ankles mean over 30-100 s",C,17.2382,18.5625,mean of the writes
+"shut minus open at the ankles, mean over 30-100 s",K,,1.3243,
+"cells in the ankle box",,180.0000,180.0000,
+"the section's sofa box against the sofa monitor, largest difference",K,0.0000,0.0000,over the writes from 0.2 s
+"sofa at 100 s",C,19.0727,19.8260,monitor
+"sofa at 300 s",C,18.5303,19.3513,monitor
+"sofa at 600 s",C,18.2927,19.2458,monitor
+"feet at 100 s",C,16.6687,18.5996,monitor
+"feet at 300 s",C,15.7560,18.0570,monitor
+"feet at 600 s",C,15.5609,17.9064,monitor
+"room at 100 s",C,19.5019,19.7966,monitor
+"room at 300 s",C,19.1903,19.6378,monitor
+"room at 600 s",C,19.0482,19.5652,monitor
+"below 015 at 100 s",C,17.2913,18.8805,monitor
+"below 015 at 300 s",C,16.4606,18.3876,monitor
+"below 015 at 600 s",C,16.2310,18.2356,monitor
+"room coldest cell at 100 s",C,2.0229,9.1769,
+"gap band inflow, mean over 0-100 s",m3/h,77.8346,20.1905,over the room's 4.0 m
+"gap band outflow (back out), mean over 0-100 s",m3/h,0.0346,0.0650,
+"throat outflow, mean over 0-100 s",m3/h,80.0000,20.0000,imposed: 80 and 20
