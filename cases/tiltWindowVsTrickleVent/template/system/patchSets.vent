@@ -1,0 +1,7 @@
+FoamFile { version 2.0; format ascii; class dictionary; object patchSets; }
+actions (
+{ name fs_windowShut; type faceSet; action new; source boundaryToFace; }
+{ name fs_windowShut; type faceSet; action subset; source boxToFace; box (-0.0300001 0.85 -0.1) (-0.0299999 2.2 1.1); }
+{ name fs_windowShutOut; type faceSet; action new; source boundaryToFace; }
+{ name fs_windowShutOut; type faceSet; action subset; source boxToFace; box (-0.10000010000000001 0.85 -0.1) (-0.0999999 2.2 1.1); }
+);

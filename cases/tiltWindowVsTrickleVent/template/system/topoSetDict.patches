@@ -1,0 +1,11 @@
+FoamFile { version 2.0; format ascii; class dictionary; object topoSetDict; }
+actions (
+{ name fs_facade; type faceSet; action new; source patchToFace; patch solidWalls; }
+{ name fs_facade; type faceSet; action subset; source boxToFace; box (-1e-07 0 -0.1) (1e-07 2.5 1.1); }
+{ name fs_floor; type faceSet; action new; source patchToFace; patch solidWalls; }
+{ name fs_floor; type faceSet; action subset; source boxToFace; box (0 -1e-07 -0.1) (4.5 1e-07 1.1); }
+{ name fs_ceiling; type faceSet; action new; source patchToFace; patch solidWalls; }
+{ name fs_ceiling; type faceSet; action subset; source boxToFace; box (0 2.4999999 -0.1) (4.5 2.5000001 1.1); }
+{ name fs_inner; type faceSet; action new; source patchToFace; patch extraWalls; }
+{ name fs_inner; type faceSet; action subset; source boxToFace; box (4.4999999 0.01 -0.1) (4.5000001 2.5 1.1); }
+);

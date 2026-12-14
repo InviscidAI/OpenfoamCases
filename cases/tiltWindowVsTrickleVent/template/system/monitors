@@ -1,0 +1,127 @@
+// The numbers this case reports, every time step, into postProcessing/monitors/every_step_<startTime>.csv.
+// Written for this folder: the solved runs used a compiled monitor library that is not published here. Its column
+// names are kept for the same quantities, so scripts/extract_results.py reads either.
+//
+//   ankle_K, head_K        volume-mean air temperature over x 2.0-2.4 m and y 0.05-0.15 m (the seated person's
+//                          ankles) and y 1.05-1.15 m (the head)
+//   room_volume_K,         volume- and mass-mean air temperature of the room, x 0-4.5, y 0-2.5
+//   room_mass_K
+//   fresh_head, fresh_ankle  volume-mean outdoor-air tracer (1 = outdoor air, 0 = the room's air at t = 0)
+//   fresh_room_mass_mean   the tracer's mass mean over the room
+//   frame_in/out_m3_s_per_m  the flow each way through the window frame's inner face (x = -0.03, y 0.85-2.20)
+//   vent_in/out_m3_s_per_m   the flow each way through the vent duct's room end (x = 0, y 0.45-0.55)
+//
+// Cells are taken by their centres. Flows are the face flux phi over the face density, rho = p/(R T) interpolated
+// linearly, per metre of the section (x 12960 for m3/h in the 3.6 m room); a face on a processor boundary is counted
+// once. OPENING_RUN is replaced with the run's name by make_case.py.
+monitors
+{
+    type            coded;
+    libs            (utilityFunctionObjects);
+    name            tiltWindowMonitors;
+    executeControl  timeStep;
+    writeControl    timeStep;
+
+    codeInclude
+    #{
+        #include "OFstream.H"
+        #include "surfaceInterpolate.H"
+        #include "processorFvPatch.H"
+    #};
+
+    codeData
+    #{
+        autoPtr<OFstream> csv_;
+    #};
+
+    codeWrite
+    #{
+        const fvMesh& mesh = refCast<const fvMesh>(obr());
+        const volScalarField& T = mesh.lookupObject<volScalarField>("T");
+        const volScalarField& p = mesh.lookupObject<volScalarField>("p");
+        const volScalarField& fresh = mesh.lookupObject<volScalarField>("fresh");
+        const surfaceScalarField& phi = mesh.lookupObject<surfaceScalarField>("phi");
+        const scalar R = 8314.46261815324/28.96;
+        const volScalarField rho("rhoMonitor", p/(R*T));
+        const surfaceScalarField rhof(fvc::interpolate(rho));
+        const vectorField& C = mesh.C();
+        const scalarField& V = mesh.V();
+
+        auto inBox = [&](const vector& c, scalar x0, scalar x1, scalar y0, scalar y1)
+        {
+            return c.x() > x0 && c.x() < x1 && c.y() > y0 && c.y() < y1;
+        };
+        // sums over a box: volume, volume*T, volume*fresh, mass, mass*T, mass*fresh
+        auto boxSums = [&](scalar x0, scalar x1, scalar y0, scalar y1)
+        {
+            List<scalar> s(6, Zero);
+            forAll(C, i)
+            {
+                if (!inBox(C[i], x0, x1, y0, y1)) continue;
+                const scalar m = rho[i]*V[i];
+                s[0] += V[i]; s[1] += V[i]*T[i]; s[2] += V[i]*fresh[i];
+                s[3] += m; s[4] += m*T[i]; s[5] += m*fresh[i];
+            }
+            forAll(s, k) reduce(s[k], sumOp<scalar>());
+            return s;
+        };
+        // the flow each way (m3/s per metre, positive x into the room) through the faces whose centres lie on
+        // x = xf with y in (y0, y1)
+        auto planeFlow = [&](scalar xf, scalar y0, scalar y1)
+        {
+            scalar qin = 0, qout = 0;
+            const vectorField& Cf = mesh.Cf();
+            const vectorField& Sf = mesh.Sf();
+            for (label f = 0; f < mesh.nInternalFaces(); ++f)
+            {
+                if (mag(Cf[f].x() - xf) > 1e-6 || Cf[f].y() < y0 || Cf[f].y() > y1) continue;
+                const scalar q = sign(Sf[f].x())*phi[f]/rhof[f];
+                if (q > 0) qin += q; else qout -= q;
+            }
+            forAll(mesh.boundary(), pi)
+            {
+                const fvPatch& pp = mesh.boundary()[pi];
+                if (!pp.coupled()) continue;
+                const processorFvPatch* proc = isA<processorFvPatch>(pp);
+                if (proc && proc->myProcNo() > proc->neighbProcNo()) continue;
+                const vectorField& pCf = pp.Cf();
+                const vectorField& pSf = pp.Sf();
+                forAll(pCf, j)
+                {
+                    if (mag(pCf[j].x() - xf) > 1e-6 || pCf[j].y() < y0 || pCf[j].y() > y1) continue;
+                    const scalar q = sign(pSf[j].x())*phi.boundaryField()[pi][j]/rhof.boundaryField()[pi][j];
+                    if (q > 0) qin += q; else qout -= q;
+                }
+            }
+            reduce(qin, sumOp<scalar>());
+            reduce(qout, sumOp<scalar>());
+            return Pair<scalar>(qin, qout);
+        };
+
+        const List<scalar> ankle = boxSums(2.0, 2.4, 0.05, 0.15);
+        const List<scalar> head = boxSums(2.0, 2.4, 1.05, 1.15);
+        const List<scalar> room = boxSums(0.0, 4.5, 0.0, 2.5);
+        const Pair<scalar> frame = planeFlow(-0.03, 0.85, 2.2);
+        const Pair<scalar> vent = planeFlow(0.0, 0.45, 0.55);
+
+        if (Pstream::master())
+        {
+            if (!csv_)
+            {
+                const fileName dir(mesh.time().globalPath()/"postProcessing"/"monitors");
+                mkDir(dir);
+                csv_.reset(new OFstream(dir/("every_step_" + mesh.time().timeName() + ".csv")));
+                csv_().precision(14);
+                csv_() << "t,run,ankle_K,head_K,room_volume_K,room_mass_K,fresh_head,fresh_ankle,"
+                       << "fresh_room_mass_mean,frame_in_m3_s_per_m,frame_out_m3_s_per_m,"
+                       << "vent_in_m3_s_per_m,vent_out_m3_s_per_m" << nl;
+            }
+            csv_() << mesh.time().value() << ",OPENING_RUN,"
+                   << ankle[1]/ankle[0] << ',' << head[1]/head[0] << ','
+                   << room[1]/room[0] << ',' << room[4]/room[3] << ','
+                   << head[2]/head[0] << ',' << ankle[2]/ankle[0] << ',' << room[5]/room[3] << ','
+                   << frame.first() << ',' << frame.second() << ','
+                   << vent.first() << ',' << vent.second() << endl;
+        }
+    #};
+}

@@ -1,0 +1,11 @@
+From the study's records, 0-1200 s of flow (the clip: every 2.5 s, 481 frames):
+  fresh air at the head at 1200 s: window 59.57%, vent 11.16% (on screen 60% and 11%)
+  outdoor air in the whole room at 1200 s: window 57.4%, vent 13.0%
+  the head's number first reads 1%: window 90.0 s, vent 157.5 s of flow
+  over 900-1200 s the head's fresh air moves 10.6 points (window) and 3.2 (vent)
+  room mass-mean air (C) at 1/2/5/10/15/20 min: window 19.68 19.40 19.01 18.82 18.79 18.79; vent 20.05 20.08 20.12 20.14 20.14 20.13
+  ankle air at the chair (C) at the same times: window 18.72 18.44 17.91 17.86 17.90 17.96; vent 19.61 19.96 19.82 19.85 19.85 19.84
+  radiator at 1200 s: window 84.4 W/m (valve 0.72), vent 60.9 W/m (valve 0.33); means over 1140-1200 s 83.9 and 60.9 W/m
+  window intake through the frame's inner face: 88.6-89.2 m3/h at 360-1200 s (calibrated to 88)
+  vent intake through the duct, mean over 1140-1200 s: 16.55 m3/h (the extract draws 17.5 m3/h of room air)
+  heat budget closure since 0 s at 1200 s: window 0.0094%, vent -0.0035%

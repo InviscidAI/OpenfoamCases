@@ -1,0 +1,95 @@
+#!/bin/bash
+# A heated home office on a still 0 C day, aired two ways: the window on tilt, or the window shut and a wall vent open
+# behind the radiator under the sill, with the same continuous extract drawing air out under the door. A vertical 2-D
+# section through the window and the radiator, one cell deep (buoyantPimpleFoam, perfect gas, k-omega SST with
+# buoyancy), with heat-storing walls, side walls and furniture and the radiator behind its thermostatic valve
+# (src/house94), an outdoor-air tracer, from rest at 20 C with 0 C outside, 0-1200 s.
+#
+#   ./Allrun window|vent
+#   ./Allrun --setup-only window|vent
+#
+# window        the window on tilt, its free area held by six porous bands up the frame plane; the vent's duct shut
+# vent          the window shut (glass and wall by width); the wall vent's duct open behind the radiator
+# Both runs solve on 2 MPI ranks (system/decomposeParDict: simple (2 1 1), collated), as the solved runs did.
+# --setup-only  builds src/house94, the mesh and the run, checks the mesh, writes the t = 0 section, decomposes the
+#               run and stops before the solve
+#
+# src/house94 is compiled into $FOAM_USER_LIBBIN as libhouse94.so (layeredWall, cellLayers, trvRadiator,
+# houseBudget). scripts/make_mesh.py writes runs/mesh's blockMeshDict; topoSet and subsetMesh cut out the solids and
+# createPatch names the room's walls. Each run then cuts its shut opening out of a copy (subsetMesh, createPatch), and
+# the window run's frame is split into seven cells across its flow (scripts/split_frame.py). scripts/make_case.py
+# writes the run's constant/ and system/ from scripts/design.json and template/, and, once the mesh is final, its 0/.
+# The solve compiles system/monitors (a coded function object) at its start. When both runs have solved,
+# scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v buoyantPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+command -v wmake > /dev/null || { echo "wmake is needed to compile src/house94" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}
+case "$run" in
+  window|vent) ;;
+  *) echo "usage: $0 [--setup-only] window|vent" >&2; exit 2 ;;
+esac
+top=$PWD
+trap 'echo "stopped: a step failed; see the log.* files of the step above" >&2' ERR
+
+wmake libso src/house94 > log.wmake.house94 2>&1 \
+  || { echo "src/house94 did not compile: log.wmake.house94" >&2; exit 1; }
+
+# ---- the section's mesh before either opening is cut (76,891 cells)
+if [ ! -f runs/mesh/constant/polyMesh/boundary ] || [ ! -f runs/mesh/log.createPatch ]; then
+  rm -rf runs/mesh
+  python3 scripts/make_mesh.py runs/mesh
+  cp template/system/fvSchemes template/system/topoSetDict template/system/topoSetDict.patches \
+    template/system/createPatchDict.base runs/mesh/system/
+  (
+    cd runs/mesh
+    blockMesh > log.blockMesh 2>&1
+    topoSet > log.topoSet 2>&1                                   # the air, and the zones
+    subsetMesh fluid -patch solidWalls -overwrite > log.subsetMesh 2>&1
+    python3 "$top/scripts/make_mesh.py" --walls .
+    topoSet -dict system/topoSetDict.patches > log.topoSet.patches 2>&1
+    createPatch -overwrite -dict system/createPatchDict.base > log.createPatch 2>&1
+  )
+fi
+
+# ---- the run at t = 0
+r=runs/$run
+[ -e "$r" ] && { echo "$r exists; remove it first (./Allclean removes runs/)" >&2; exit 1; }
+python3 scripts/make_case.py "$run" "$r"
+mkdir -p "$r/constant"
+cp -r runs/mesh/constant/polyMesh "$r/constant/"
+(
+  cd "$r"
+  topoSet -dict system/removeOpening > log.topoSet.removeOpening 2>&1   # cut out the shut opening
+  subsetMesh keep -patch solidWalls -overwrite > log.subsetMesh 2>&1
+  topoSet -dict system/patchSets > log.topoSet.patchSets 2>&1
+  createPatch -overwrite > log.createPatch 2>&1                        # its two faces as walls
+  if [ "$run" = window ]; then
+    python3 "$top/scripts/split_frame.py" . > log.splitFrame 2>&1      # the frame: seven cells across its flow
+  fi
+  python3 "$top/scripts/make_case.py" --fields "$run" .
+  checkMesh > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+  postProcess -dict system/initialSamplingDict -lib libhouse94.so -fields '(T U fresh)' -time 0 \
+    > log.initialPlanes 2>&1
+  decomposePar -force -fileHandler collated -lib libhouse94.so > log.decomposePar 2>&1
+)
+if $setupOnly; then echo "set up, not solved: $r"; exit 0; fi
+
+# ---- 0-1200 s
+(
+  cd "$r"
+  mpirun -np 2 buoyantPimpleFoam -parallel -fileHandler collated > log.buoyantPimpleFoam 2>&1
+  grep -q '^End' log.buoyantPimpleFoam || { echo "$r: the solve did not end, see log.buoyantPimpleFoam" >&2; exit 1; }
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.buoyantPimpleFoam" ] && grep -q '^End' "runs/$1/log.buoyantPimpleFoam"; }
+if solved window && solved vent; then
+  python3 scripts/extract_results.py runs results
+fi

@@ -1,0 +1,5 @@
+FoamFile { version 2.0; format ascii; class dictionary; object removeOpening; }
+actions (
+{ name keep; type cellSet; action new; source boxToCell; box (-3 -2 -1) (5.2 5 2); }
+{ name keep; type cellSet; action subtract; source boxToCell; box (-0.1 0.85 -1) (-0.03 2.2 2); }
+);

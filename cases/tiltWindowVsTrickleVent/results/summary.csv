@@ -1,0 +1,25 @@
+quantity,unit,window,vent,note
+"fresh air at the head, 1200 s",%,59.5726,11.1634,"outdoor-air tracer, volume mean over x 2.0-2.4, y 1.05-1.15"
+"outdoor air in the room, 1200 s",%,57.4422,12.9697,mass mean over the room
+head reads 1% (rounded) from,s,90.0,157.5,on the 2.5 s writes
+"fresh air at the head, range over 900-1200 s",points,10.6075,3.2220,
+"room mass-mean air, 60 s",C,19.6838,20.0529,
+"room mass-mean air, 120 s",C,19.3999,20.0820,
+"room mass-mean air, 300 s",C,19.0084,20.1220,
+"room mass-mean air, 600 s",C,18.8206,20.1425,
+"room mass-mean air, 900 s",C,18.7875,20.1398,
+"room mass-mean air, 1200 s",C,18.7896,20.1304,
+"ankle air at the chair, 60 s",C,18.7221,19.6131,"x 2.0-2.4, y 0.05-0.15"
+"ankle air at the chair, 120 s",C,18.4376,19.9648,"x 2.0-2.4, y 0.05-0.15"
+"ankle air at the chair, 300 s",C,17.9140,19.8227,"x 2.0-2.4, y 0.05-0.15"
+"ankle air at the chair, 600 s",C,17.8579,19.8526,"x 2.0-2.4, y 0.05-0.15"
+"ankle air at the chair, 900 s",C,17.9046,19.8536,"x 2.0-2.4, y 0.05-0.15"
+"ankle air at the chair, 1200 s",C,17.9557,19.8398,"x 2.0-2.4, y 0.05-0.15"
+"head air at the chair, 1200 s",C,18.8339,20.1549,
+"radiator, 1200 s",W/m,84.3645,60.8541,
+"radiator, mean over 1140-1200 s",W/m,83.9004,60.9365,
+"radiator valve flow fraction, 1200 s",-,0.7161,0.3261,"0.368 at t = 0, 1.233 fully open"
+"window intake through the frame's inner face, min over 360-1200 s",m3/h,88.5842,,"at 360, 600, 900 and 1200 s"
+"window intake through the frame's inner face, max over 360-1200 s",m3/h,89.1830,,
+"opening intake, mean over 1140-1200 s",m3/h,,16.5539,window: frame's inner face; vent: the duct's room end
+"heat budget closure since 0 s, 1200 s",%,0.00945,-0.00347,"houseBudget, of the heat moved"

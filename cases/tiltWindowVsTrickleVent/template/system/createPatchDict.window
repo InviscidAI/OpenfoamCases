@@ -1,0 +1,5 @@
+FoamFile { version 2.0; format ascii; class dictionary; object createPatchDict; }
+pointSync false; patches (
+{ name ventShut; patchInfo { type wall; } constructFrom set; set fs_ventShut; }
+{ name ventShutOut; patchInfo { type wall; } constructFrom set; set fs_ventShutOut; }
+);
