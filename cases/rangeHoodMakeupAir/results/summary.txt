@@ -1,0 +1,16 @@
+PM2.5 over the seated diner's breathing zone (x 3.36-3.66, y 0.86-1.46, 999 cells), from the section every 1 s:
+     0 s: shut    0.0, tilted    0.0 ug/m3
+    60 s: shut    0.0, tilted    0.0 ug/m3
+   120 s: shut    4.6, tilted    2.2 ug/m3
+   300 s: shut   35.8, tilted   14.1 ug/m3
+   450 s: shut   54.7, tilted   28.5 ug/m3
+   600 s: shut   78.3, tilted   45.9 ug/m3
+  largest over 0-600 s: shut 81.0 at 588 s, tilted 45.9 at 600 s
+  at 600 s the tilted room is 41% lower
+  the air there at 600 s: shut 18.6 C, tilted 14.5 C
+  the planes' diner box matches the diner monitor to 5.2e-06 ug/m3 (600 s: shut 72.5, tilted 43.0)
+
+The flows at 600 s (monitors; over the room's 4.0 m width):
+  hood: shut 148 cfm, tilted 238 cfm; house pressure shut -37.77 Pa, tilted -1.84 Pa
+  outdoor air in: shut 231.3 m3/h at the leak; tilted 39.5 at the leak and 339.7 at the window (89.6%); out by the leak or window: 0 and 0
+  smoke released over 60-600 s that left by the duct: shut 58.0%, tilted 72.1%; budget closure 6.2e-08 and 1.7e-09

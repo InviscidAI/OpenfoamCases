@@ -1,0 +1,205 @@
+{
+ "room_real": {
+  "length": 8.0,
+  "height": 2.44,
+  "width": 4.0,
+  "wall": 0.3,
+  "note": "open-plan kitchen and living room of a sealed house; the range and its hood on the interior wall at x = 0, the outside wall with the window at x = L"
+ },
+ "runs": {
+  "shut": {
+   "dp_house_Pa": 39.88737440455235,
+   "duct_inwc": 0.038160963796325394,
+   "total_static_inwc": 0.1982939861479842,
+   "Q_hood_real_cfm": 148.25894626188136,
+   "Q_hood_real_m3s": 0.06997036491145613,
+   "Q_hood_real_m3h": 251.89331368124206,
+   "Q_per_m_m3s": 0.01749259122786403,
+   "Q_leak_real_m3s": 0.06997036491145613,
+   "Q_crack_real_m3s": 0.0,
+   "share_through_crack": 0.0,
+   "outdoor_in_per_m_m3s": {
+    "leak": 0.016299168664134604,
+    "crack": 0.0
+   }
+  },
+  "tilted": {
+   "dp_house_Pa": 1.0377301907441945,
+   "duct_inwc": 0.09818202081576655,
+   "total_static_inwc": 0.10234812285457273,
+   "Q_hood_real_cfm": 237.80841866906547,
+   "Q_hood_real_m3s": 0.11223296976560945,
+   "Q_hood_real_m3h": 404.03869115619403,
+   "Q_per_m_m3s": 0.028058242441402363,
+   "Q_leak_real_m3s": 0.006528689137943533,
+   "Q_crack_real_m3s": 0.10570428062766594,
+   "share_through_crack": 0.9418291331720241,
+   "outdoor_in_per_m_m3s": {
+    "leak": 0.001520818214249766,
+    "crack": 0.02462316583101394
+   }
+  }
+ },
+ "ratio_shut_to_tilted": 0.6234385943594315,
+ "sensitivity": {
+  "3.0 ACH50": {
+   "shut_cfm": 226.2825369930177,
+   "shut_Pa": 6.4269493019222494,
+   "tilted_cfm": 238.51085224506596,
+   "tilted_Pa": 0.7055749768260404,
+   "ratio": 0.9487305708023555
+  },
+  "1.5 ACH50": {
+   "shut_cfm": 205.06880982845365,
+   "shut_Pa": 16.04562048939254,
+   "tilted_cfm": 238.12987577528907,
+   "tilted_Pa": 0.8857778123327633,
+   "ratio": 0.8611637206831055
+  },
+  "0.6 ACH50": {
+   "shut_cfm": 148.25894626188136,
+   "shut_Pa": 39.88737440455235,
+   "tilted_cfm": 237.80841866906547,
+   "tilted_Pa": 1.0377301907441945,
+   "ratio": 0.6234385943594315
+  },
+  "0.39 ACH50": {
+   "shut_cfm": 115.18549125156363,
+   "shut_Pa": 52.48196476143765,
+   "tilted_cfm": 237.71896604323314,
+   "tilted_Pa": 1.0799984414580517,
+   "ratio": 0.48454481007045624
+  },
+  "tilt 80 mm (0.6 ACH50)": {
+   "alpha_deg": 3.822553729274344,
+   "ck": 0.06880596712693819,
+   "tilted_cfm": 234.43859288482207,
+   "tilted_Pa": 2.6252635013352323,
+   "ratio": 0.6323999152081581
+  }
+ },
+ "leak_band": {
+  "x": [
+   8.0,
+   8.3
+  ],
+  "y": [
+   0.0,
+   0.04
+  ],
+  "height_m": 0.04,
+  "thickness_m": 0.3,
+  "points_v_dp": [
+   [
+    0.4074792166033651,
+    39.88737440455235
+   ],
+   [
+    0.038020455356244154,
+    1.0377301907441945
+   ]
+  ],
+  "a": 20.029259988660527,
+  "b": 191.07443207284146,
+  "mu_out": 1.716079266245527e-05,
+  "d": 3890507.931388847,
+  "f": 998.7805453797314,
+  "check_dp_Pa": 39.88737440455235,
+  "check_Q_per_m": 0.016299168664134604,
+  "note": "the house's leaks, at the floor of the outside wall; the same in both runs",
+  "check_Q_per_m_house_law": 0.016299168664134604,
+  "at_10Pa_band_vs_law": [
+   0.0072913907562503445,
+   0.006631662433607422
+  ]
+ },
+ "crack_band": {
+  "x": [
+   8.0,
+   8.3
+  ],
+  "y": [
+   1.33,
+   2.1
+  ],
+  "height_m": 0.77,
+  "thickness_m": 0.3,
+  "free_area_real_m2": 0.12657194227169605,
+  "free_area_per_m": 0.03164298556792401,
+  "cd": 0.61,
+  "b": 1014.7945409503847,
+  "d": 0.0,
+  "f": 5304.514235962301,
+  "check_dp_Pa": 1.04,
+  "check_Q_per_m": 0.024650080033684317,
+  "note": "the tilted window's frame, open in the 'tilted' run (the sash meshed in front of it); in the 'shut' run there is no band: the window is glass in the wall"
+ },
+ "tilt": {
+  "width_m": 0.9,
+  "height_m": 1.2,
+  "sill_m": 0.9,
+  "swing_m": 0.14,
+  "cd": 0.61,
+  "alpha_deg": 6.699765177760187,
+  "ck": 0.117196242844163,
+  "area_m2": 0.12657194227169605,
+  "gaps_check_m2": 0.15042857142857147,
+  "gaps_check_vs_en15242": 1.1884827610977589,
+  "swing_in": 5.511811023622048,
+  "note": "Roto NT's standard 140 mm tilt on a 1.2 m sash; EN 15242 Ck(alpha) x Aw, Cd 0.61"
+ },
+ "first_build_slot_effective_m2": 0.054,
+ "tilted_effective_m2": 0.0772088847857346,
+ "smoke": {
+  "pm25_mg_per_min_real": 1.5,
+  "pm25_kg_per_s_per_m": 6.2500000000000005e-09,
+  "tracer_source_kg_per_s_per_m": 1e-06,
+  "ugm3_per_tracer_times_rho": 6250000.000000001,
+  "note": "tracer 'smoke' is a mass fraction released at 1e-6 kg/s per metre; PM2.5 in ug/m3 = smoke * rho * ugm3_per_tracer_times_rho"
+ },
+ "pan": {
+  "heat_W_real": 1300.0,
+  "heat_W_per_m": 325.0
+ },
+ "glass": {
+  "U_real": 0.8,
+  "face_C": 17.92,
+  "note": "triple glazing of a Passive House, room face from U Rsi (EN ISO 6946 Rsi 0.13)"
+ },
+ "sources": {
+  "fan_curve_inwc_cfm": [
+   [
+    0.0,
+    260.0
+   ],
+   [
+    0.1,
+    240.0
+   ],
+   [
+    0.25,
+    100.0
+   ],
+   [
+    0.357,
+    0.0
+   ]
+  ],
+  "duct": [
+   0.1,
+   240.0
+  ],
+  "house": {
+   "floor_ft2": 2000.0,
+   "volume_m3": 453.0688,
+   "ach50": 0.6,
+   "n": 0.65,
+   "note": "Passive House airtightness; at the US code's 3 ACH50 the same hood keeps 95% of its flow with the windows shut (see 'sensitivity')"
+  },
+  "crack": {
+   "width_m": 0.9,
+   "opening_m": 0.1406354914129956,
+   "cd": 0.61
+  }
+ }
+}

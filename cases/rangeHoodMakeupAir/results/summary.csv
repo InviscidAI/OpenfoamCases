@@ -1,0 +1,23 @@
+quantity,unit,shut,tilted,note
+breathing zone at 0 s,ug/m3,0.0000,0.0000,
+breathing zone at 60 s,ug/m3,0.0002,0.0000,
+breathing zone at 120 s,ug/m3,4.6130,2.1747,
+breathing zone at 300 s,ug/m3,35.8320,14.0887,
+breathing zone at 450 s,ug/m3,54.7216,28.4688,
+breathing zone at 600 s,ug/m3,78.3112,45.9352,
+"breathing zone, largest over 0-600 s",ug/m3,80.9911,45.9352,"at 588 s (shut), 600 s (tilted)"
+breathing zone air temperature at 600 s,C,18.5917,14.4945,
+"the monitor's diner box at 600 s (x 3.40-3.80, y 0.96-1.26)",ug/m3,72.4761,42.9660,from the planes
+"planes against the diner monitor, largest difference",ug/m3,5.18731474e-06,3.91666763e-07,
+"empty sofa box at 600 s (x 5.4-5.8, y 0.95-1.25)",ug/m3,70.3658,32.9877,monitor
+hood flow at 600 s,cfm,148.2589,237.8084,imposed
+"house pressure at 600 s, p(7.0, 1.0) - p(8.45, 1.0)",Pa,-37.7747,-1.8352,
+outdoor air in at the leak band at 600 s,m3/h,231.3028,39.4984,over 4.0 m
+outdoor air in at the window's band at 600 s,m3/h,0.0000,339.7375,over 4.0 m
+room air out through the leak or the window at 600 s,m3/h,0.0000,0.0000,over 4.0 m
+window's share of the outdoor air coming in at 600 s,-,0.0000,0.8958,
+smoke released over 60-600 s that left by the duct,-,0.5805,0.7208,
+smoke released over 0-600 s that left by the duct,-,0.5603,0.7011,
+smoke budget closure at 600 s,-,6.22497765e-08,1.70385118e-09,of the smoke released
+room's mean air at 600 s,C,18.5463,15.6168,
+room's coldest air over 1-600 s,C,-0.0054,-0.0100,the outdoor air is 0 C

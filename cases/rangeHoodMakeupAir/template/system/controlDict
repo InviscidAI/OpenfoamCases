@@ -1,0 +1,120 @@
+FoamFile
+{version 2.0; format ascii; class dictionary; object controlDict;}
+application buoyantPimpleFoam; startFrom startTime; startTime 0; stopAt endTime; endTime 600; deltaT 0.001;
+adjustTimeStep yes; maxCo 1; maxDeltaT 0.05; writeControl adjustableRunTime; writeInterval 300; writeFormat binary; writePrecision 10; writeCompression on; timeFormat general; timePrecision 10; runTimeModifiable false;
+functions {
+smokeTransport { type scalarTransport; libs ("libsolverFunctionObjects.so"); field smoke; phi phi; rho rho; alphaD 1.4285714285714286; alphaDt 1.4285714285714286; tolerance 1e-12; nCorr 0; executeControl timeStep; executeInterval 1; writeControl writeTime;fvOptions { pansmoke { type scalarSemiImplicitSource; selectionMode cellZone; cellZone panSource; volumeMode absolute; sources { smoke (1e-08 0); } } }}
+diagnostics { type coded; libs ("libutilityFunctionObjects.so"); name subject101ReworkMonitor; executeControl timeStep; executeInterval 1; writeControl none;
+codeInclude
+#{
+#include "fvCFD.H"
+#include <fstream>
+#include <iomanip>
+#include <chrono>
+
+#include <thread>
+#};
+codeOptions
+#{
+-I$(LIB_SRC)/finiteVolume/lnInclude
+#};
+codeLibs
+#{
+-lfiniteVolume
+#};
+codeExecute
+#{
+const fvMesh& m = mesh();
+if (!m.foundObject<volScalarField>("rho") || !m.foundObject<surfaceScalarField>("phi")) return true;
+const auto& r=m.lookupObject<volScalarField>("rho"); const auto& s=m.lookupObject<volScalarField>("smoke");
+const auto& T=m.lookupObject<volScalarField>("T"); const auto& p=m.lookupObject<volScalarField>("p");
+const auto& U=m.lookupObject<volVectorField>("U");const auto& phi=m.lookupObject<surfaceScalarField>("phi");
+const auto& C=m.C(); const auto& V=m.V(); const scalar t=m.time().value(),dt=m.time().deltaTValue(),depth=.01;
+static scalar cumD=0,cumO=0,lastM=0,lastt=0,nextPrint=0,nextPct=0;
+static auto wallStart=std::chrono::steady_clock::now();
+scalarList a(65,0); scalar minT=GREAT,maxT=-GREAT,maxU=0,top=-1,ceilX=-1,lowY=GREAT,lip=0,under=0,sofaPeak=0,dinerPeak=0,coldLow=GREAT,coldFloor=GREAT;
+DynamicList<scalar> pair, outdoorSpeeds;
+scalar outdoorMax=0,outdoorFarMax=0,mouthMax=0; vector mouthCell(GREAT,GREAT,GREAT);
+static label roomProbe=m.findCell(vector(7,1,.005)),outProbe=m.findCell(vector(8.45,1,.005));
+scalar roomP=(roomProbe>=0?p[roomProbe]:0),outP=(outProbe>=0?p[outProbe]:0);
+label roomCount=(roomProbe>=0?1:0),outCount=(outProbe>=0?1:0);
+reduce(roomP,sumOp<scalar>());reduce(outP,sumOp<scalar>());reduce(roomCount,sumOp<label>());reduce(outCount,sumOp<label>());
+forAll(V,i) {
+ scalar x=C[i].x(),y=C[i].y(),v=V[i]/depth,rr=r[i],pm=s[i]*rr*6250000.000000001;
+ if(x>=8.30&&x<=8.60){outdoorSpeeds.append(mag(U[i]));outdoorMax=max(outdoorMax,mag(U[i]));scalar dist=Foam::sqrt(sqr(x-8.30)+sqr(y-min(max(y,scalar(0)),scalar(.04))));if(dist>.05)outdoorFarMax=max(outdoorFarMax,mag(U[i]));else if(mag(U[i])>mouthMax){mouthMax=mag(U[i]);mouthCell=C[i];}}
+ bool room=x<8,hood=x<.43&&y>=1.67&&y<1.80,src=x>=.35&&x<=.61&&y>=.96&&y<.99;
+ a[14]+=s[i]*rr*v;
+ if(room) {a[12]+=s[i]*rr*v; a[15]+=rr*v; a[16]+=T[i]*v;a[17]+=v;minT=min(minT,T[i]);if(!src)maxT=max(maxT,T[i]);maxU=max(maxU,mag(U[i]));
+  if(y<.15){a[18]+=T[i]*v;a[19]+=v;}
+  if(y>=.975&&y<=1.025){a[20]+=p[i]*v;a[21]+=v;}
+  if(pm>10){if(x>=.35&&x<=.61)top=max(top,y);if(y>=2.20)ceilX=max(ceilX,x);if(mag(x-3.6)<.013)lowY=min(lowY,y);if(x>.45&&y>1.50)lip=1;if(x<.45&&y>=1.66)under=1;}
+ }
+ if(room&&x>=7&&x<8&&T[i]<283.15)coldLow=min(coldLow,y);
+ if(room&&y<.15&&T[i]<283.15)coldFloor=min(coldFloor,x);
+ if(x>=3.4&&x<=3.8&&y>=.96&&y<=1.26){dinerPeak=max(dinerPeak,pm);a[49]+=pm*v;a[50]+=v;a[51]+=pm*rr*v;a[52]+=rr*v;a[53]+=T[i]*v;}
+ if(hood)a[13]+=s[i]*rr*v;
+ if(x>=5.4&&x<=5.8&&y>=.95&&y<=1.25){sofaPeak=max(sofaPeak,pm);a[0]+=pm*v;a[1]+=v;a[2]+=pm*rr*v;a[3]+=rr*v;a[4]+=T[i]*v;}
+ if(x>=.7&&x<=1&&y>=1.45&&y<=1.75){a[5]+=pm*v;a[6]+=v;}
+ if(x>=4.6&&x<=5.0&&y>=1.45&&y<=1.75){a[7]+=pm*v;a[8]+=v;}
+ if(t+1e-8>=nextPct&&x>=.65&&x<8&&!hood){pair.append(pm);pair.append(v);}
+}
+auto band=[&](scalar x,scalar y,scalar flux,scalar rr,scalar sfX){if(mag(x-8)>1e-7)return;int b=(y<.04?25:y>=1.33&&y<2.10?29:-1);if(b<0)return;scalar inward=-flux*(sfX>0?1:-1)/depth; if(inward>0){a[b]+=inward/rr;a[b+2]+=inward;}else{a[b+1]+=-inward/rr;a[b+3]+=-inward;}};
+auto rf=fvc::interpolate(r);
+ auto sashgap=[&](scalar x,scalar y,scalar flux,scalar rr,scalar sy){if(mag(y-2.09)>1e-7||x<7.86||x>8)return;scalar up=flux*(sy>0?1:-1)/depth;if(up>0){a[54]+=up/rr;a[56]+=up;}else{a[55]+=-up/rr;a[57]+=-up;}};
+forAll(m.neighbour(),f){band(m.Cf()[f].x(),m.Cf()[f].y(),phi[f],rf()[f],m.Sf()[f].x());sashgap(m.Cf()[f].x(),m.Cf()[f].y(),phi[f],rf()[f],m.Sf()[f].y());}
+forAll(m.boundary(),bi) {
+ const word name=m.boundary()[bi].name();
+ const auto& ph=phi.boundaryField()[bi];const auto& rr=rf().boundaryField()[bi];const auto& ss=s.boundaryField()[bi];
+ forAll(ph,j){scalar q=ph[j]/depth;
+ if(name=="duct"){a[9]+=q/rr[j];a[10]+=q;a[11]+=q*ss[j];}
+ if(name=="outdoor"){a[22]+=p.boundaryField()[bi][j]*m.magSf().boundaryField()[bi][j];a[23]+=m.magSf().boundaryField()[bi][j];a[24]+=q*ss[j];}
+ if(m.boundary()[bi].coupled()){sashgap(m.Cf().boundaryField()[bi][j].x(),m.Cf().boundaryField()[bi][j].y(),ph[j]*.5,rr[j],m.Sf().boundaryField()[bi][j].y());band(m.Cf().boundaryField()[bi][j].x(),m.Cf().boundaryField()[bi][j].y(),ph[j]*.5,rr[j],m.Sf().boundaryField()[bi][j].x());}
+ }
+}
+forAll(a,i)reduce(a[i],sumOp<scalar>());
+reduce(minT,minOp<scalar>());reduce(maxT,maxOp<scalar>());reduce(maxU,maxOp<scalar>());reduce(top,maxOp<scalar>());reduce(ceilX,maxOp<scalar>());reduce(lowY,minOp<scalar>());reduce(lip,maxOp<scalar>());reduce(under,maxOp<scalar>());reduce(sofaPeak,maxOp<scalar>());reduce(dinerPeak,maxOp<scalar>());reduce(coldLow,minOp<scalar>());reduce(coldFloor,minOp<scalar>());
+cumD+=a[11]*dt;cumO+=a[24]*dt;
+scalar dM=(t>lastt&&lastt>0?(a[15]-lastM)/(t-lastt):0);lastM=a[15];lastt=t;
+reduce(outdoorMax,maxOp<scalar>());scalar localMouth=mouthMax;reduce(outdoorFarMax,maxOp<scalar>());reduce(mouthMax,maxOp<scalar>());if(localMouth<mouthMax)mouthCell=vector(GREAT,GREAT,GREAT);reduce(mouthCell,minOp<vector>());
+List<scalarList> outdoorAll(Pstream::nProcs());outdoorAll[Pstream::myProcNo()]=scalarList(outdoorSpeeds);Pstream::gatherList(outdoorAll);scalar outdoorMedian=0;
+if(Pstream::master()){std::vector<scalar> vals;forAll(outdoorAll,pi)for(auto x:outdoorAll[pi])vals.push_back(x);std::sort(vals.begin(),vals.end());if(vals.size())outdoorMedian=.5*(vals[(vals.size()-1)/2]+vals[vals.size()/2]);}
+scalar sofa=a[0]/max(a[1],SMALL),pressure=roomP/max(roomCount,label(1))-outP/max(outCount,label(1)),released=1e-6*t;
+fileName out=m.time().globalPath()/"postProcessing"/"diagnostics";if(Pstream::master())mkDir(out);
+if(Pstream::master()) {
+ fileName fn=out/"monitors.csv";bool exists=isFile(fn);std::ofstream f(fn.c_str(),std::ios::app);f<<std::setprecision(12);
+ if(!exists) f<<"time_s,dt_s,wall_s,sofa_ugm3,sofa_mass_weighted_ugm3,sofa_T_K,cook_ugm3,midroom_ugm3,duct_Q_m3s_per_m,duct_mass_kgs_per_m,duct_smoke_kgs_per_m,released_kg_per_m,duct_cumulative_kg_per_m,outdoor_cumulative_kg_per_m,room_smoke_kg_per_m,hood_smoke_kg_per_m,total_smoke_kg_per_m,closure_fraction,capture_fraction,room_air_kg_per_m,room_dMdt_kgs_per_m,leak_Qin,leak_Qout,leak_Min,leak_Mout,slot_Qin,slot_Qout,slot_Min,slot_Mout,house_dp_Pa,room_T_K,floor_T_K,room_Tmin_K,room_Tmax_non_source_K,room_Umax_ms,plume_top_m,hood_reached,lip_passed,ceiling_front_x_m,diner_front_y_m,outdoor_smoke_kgs_per_m,sofa_peak_ugm3,diner_ugm3,diner_mass_weighted_ugm3,diner_T_K,diner_peak_ugm3,sash_Qup,sash_Qdown,sash_Mup,sash_Mdown,cold_window_low_y_m,cold_floor_front_x_m,outdoor_Umax_ms,outdoor_Umedian_ms,room_probe_p_Pa,outdoor_probe_p_Pa,outdoor_far_Umax_ms,mouth_Umax_ms,mouth_x_m,mouth_y_m,leak_mean_face_speed_ms\n";
+ scalar wall=std::chrono::duration<double>(std::chrono::steady_clock::now()-wallStart).count();
+ f<<t<<','<<dt<<','<<wall<<','<<sofa<<','<<a[2]/max(a[3],SMALL)<<','<<a[4]/max(a[1],SMALL)<<','<<a[5]/max(a[6],SMALL)<<','<<a[7]/max(a[8],SMALL)<<','<<a[9]<<','<<a[10]<<','<<a[11]<<','<<released<<','<<cumD<<','<<cumO<<','<<a[12]<<','<<a[13]<<','<<a[14]<<','<<(released>0?(released-cumD-cumO-a[14])/released:0)<<','<<(released>0?cumD/released:0)<<','<<a[15]<<','<<dM;
+ for(int j=25;j<33;++j)f<<','<<a[j];
+ f<<','<<pressure<<','<<a[16]/max(a[17],SMALL)<<','<<a[18]/max(a[19],SMALL)<<','<<minT<<','<<maxT<<','<<maxU<<','<<top<<','<<under<<','<<lip<<','<<ceilX<<','<<(lowY==GREAT?-1:lowY)<<','<<a[24]<<','<<sofaPeak<<','<<a[49]/max(a[50],SMALL)<<','<<a[51]/max(a[52],SMALL)<<','<<a[53]/max(a[50],SMALL)<<','<<dinerPeak;for(int j=54;j<58;++j)f<<','<<a[j];f<<','<<(coldLow==GREAT?-1:coldLow)<<','<<(coldFloor==GREAT?-1:coldFloor)<<','<<outdoorMax<<','<<outdoorMedian<<','<<roomP/max(roomCount,label(1))<<','<<outP/max(outCount,label(1))<<','<<outdoorFarMax<<','<<mouthMax<<','<<mouthCell.x()<<','<<mouthCell.y()<<','<<(a[25]-a[26])/.04<<'\n';
+ if(t+1e-8>=nextPrint){Info<<"MONITOR t="<<t<<" diner="<<a[49]/max(a[50],SMALL)<<" ug/m3 capture="<<(released>0?cumD/released:0)<<" Qduct="<<a[9]<<" leak="<<a[25]-a[26]<<" slot="<<a[29]-a[30]<<" dp="<<pressure<<" Tmin="<<minT<<" Umax="<<maxU<<" outdoorMax="<<outdoorMax<<" outdoorMedian="<<outdoorMedian<<" closure="<<(released>0?(released-cumD-cumO-a[14])/released:0)<<endl;}
+}
+if(t+1e-8>=nextPrint)nextPrint+=5;
+if(t+1e-8>=nextPct){
+ List<scalarList> all(Pstream::nProcs());all[Pstream::myProcNo()]=scalarList(pair);Pstream::gatherList(all);
+ if(Pstream::master()){
+ std::vector<std::pair<double,double>> vv;double vol=0;forAll(all,pi)for(label j=0;j<all[pi].size();j+=2){vv.push_back({all[pi][j],all[pi][j+1]});vol+=all[pi][j+1];}
+ std::sort(vv.begin(),vv.end());double quant[4]={0,0,0,0},targets[4]={.5,.75,.95,.99};int k=0;double v=0;for(auto pr:vv){v+=pr.second;while(k<4&&v>=targets[k]*vol){quant[k++]=pr.first;}}
+ fileName fn=out/"percentiles.csv";bool exists=isFile(fn);std::ofstream f(fn.c_str(),std::ios::app);if(!exists)f<<"time_s,p50_ugm3,p75_ugm3,p95_ugm3,p99_ugm3\n";f<<std::setprecision(12)<<t;for(double q:quant)f<<','<<q;f<<'\n';
+ }
+ nextPct+=1;
+}
+static scalar nextCo=0;
+if(t+1e-8>=nextCo) {
+ const volScalarField qsum(fvc::surfaceSum(mag(phi/rf())));
+ std::vector<std::pair<scalar,label>> order;forAll(V,i)order.push_back({.5*dt*qsum[i]/V[i],i});
+ std::partial_sort(order.begin(),order.begin()+min(label(10),m.nCells()),order.end(),[](auto x,auto y){return x.first>y.first;});
+ DynamicList<scalar> flat;
+ for(int j=0;j<10&&j<int(order.size());++j){label i=order[j].second;vector lo(GREAT,GREAT,GREAT),hi(-GREAT,-GREAT,-GREAT);for(label v:m.cellPoints()[i]){for(int d=0;d<3;++d){lo[d]=min(lo[d],m.points()[v][d]);hi[d]=max(hi[d],m.points()[v][d]);}}flat.append(order[j].first);flat.append(Pstream::myProcNo());flat.append(i);flat.append(C[i].x());flat.append(C[i].y());flat.append(hi.x()-lo.x());flat.append(hi.y()-lo.y());flat.append(mag(U[i]));}
+ List<scalarList> all(Pstream::nProcs());all[Pstream::myProcNo()]=scalarList(flat);Pstream::gatherList(all);
+ if(Pstream::master()){std::vector<std::vector<scalar>> rows;forAll(all,pi)for(label j=0;j<all[pi].size();j+=8){std::vector<scalar> row;for(int k=0;k<8;++k)row.push_back(all[pi][j+k]);rows.push_back(row);}std::sort(rows.begin(),rows.end(),[](auto x,auto y){return x[0]>y[0];});fileName fn=out/"courant_cells.csv";bool exists=isFile(fn);std::ofstream f(fn.c_str(),std::ios::app);if(!exists)f<<"time_s,dt_s,rank_order,Co,mpi_rank,local_cell,x_m,y_m,dx_m,dy_m,speed_ms\n";for(int j=0;j<10&&j<int(rows.size());++j){f<<std::setprecision(12)<<t<<','<<dt<<','<<j+1;for(auto v:rows[j])f<<','<<v;f<<'\n';}}
+ nextCo+=5;
+}
+if(mag(t-60)<1e-7||mag(t-300)<1e-7||mag(t-m.time().endTime().value())<1e-7)const_cast<Time&>(m.time()).writeNow();
+static bool operatorGate=false;
+if(t>=60-1e-8&&!operatorGate){fileName decision=m.time().globalPath().path()/"operator_end";while(!isFile(decision)){std::this_thread::sleep_for(std::chrono::milliseconds(100));}scalar target=60;std::ifstream f(decision.c_str());f>>target;const_cast<Time&>(m.time()).setEndTime(target);operatorGate=true;Info<<"Operator end time: "<<target<<endl;}
+#};
+}
+planesEarly { type surfaces; libs ("libsampling.so"); fields (smoke T U rho); surfaceFormat vtk; formatOptions { vtk { format binary; } } interpolationScheme cell; writeControl adjustableRunTime; writeInterval 0.25; timeStart 0; timeEnd 300; surfaces ( clip { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0 0 0.005); normal (0 0 1); } interpolate false; } ); }
+planesLate { type surfaces; libs ("libsampling.so"); fields (smoke T U rho); surfaceFormat vtk; formatOptions { vtk { format binary; } } interpolationScheme cell; writeControl adjustableRunTime; writeInterval 0.5; timeStart 300.001; timeEnd 600; surfaces ( clip { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0 0 0.005); normal (0 0 1); } interpolate false; } ); }
+}

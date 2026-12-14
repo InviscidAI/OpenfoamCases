@@ -1,0 +1,70 @@
+#!/bin/bash
+# Frying on the front burner in an airtight house (0.6 ACH50) on a 0 C evening, the range hood on high, with every
+# window shut or with a tilt-and-turn window tilted open for make-up air. A vertical 2-D section through the range,
+# the hood, the dining table and the open-plan room to the outside wall, one cell deep (buoyantPimpleFoam, perfect
+# gas, k-omega SST with buoyancy), the smoke a passive tracer released over the pan, from rest at 20 C, 0-600 s.
+#
+#   ./Allrun shut|tilted
+#   ./Allrun --setup-only shut|tilted
+#
+# shut          every window shut: the hood draws 148 cfm against the house at about -40 Pa, the make-up air comes
+#               in through the house's leaks (one porous band at the foot of the outside wall)
+# tilted        the window tilted: the hood draws 238 cfm, the make-up air comes in mostly through the window's band
+# Both runs solve on 2 MPI ranks (scotch, collated), as the solved runs did.
+# --setup-only  builds the mesh and the run, checks the mesh, writes the starting pressure and the t = 0 section,
+#               decomposes the run and stops before the solve
+#
+# scripts/make_mesh.py writes runs/<run>/constant/polyMesh (a tensor grid with a gmsh patch round the window; needs
+# the gmsh Python module). scripts/make_case.py writes the run's constant/, system/ and 0/ from scripts/design.json
+# and template/, and, once the cell centres are written, the starting p, rho and the outdoor boundary's p0. The solve
+# compiles controlDict's coded monitor at its start; at 60 s the monitor waits for runs/operator_end (the end time),
+# which this script writes (600). When both runs have solved, scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v buoyantPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+python3 -c "import numpy, gmsh" 2> /dev/null || { echo "python3 needs NumPy and gmsh" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}
+case "$run" in
+  shut|tilted) ;;
+  *) echo "usage: $0 [--setup-only] shut|tilted" >&2; exit 2 ;;
+esac
+
+r=runs/$run
+[ -e "$r" ] && { echo "$r exists; remove it first (./Allclean removes runs/)" >&2; exit 1; }
+mkdir -p runs
+python3 scripts/make_mesh.py "$run" "$r"                # 61,064 cells shut, 62,690 tilted
+python3 scripts/make_case.py "$run" "$r"
+(
+  cd "$r"
+  topoSet > log.topoSet 2>&1                            # the zones leak, (slot,) panSource
+  setFields > log.setFields 2>&1                        # the bands and the outdoor space at 0 C
+  checkMesh -allGeometry -allTopology > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+  postProcess -func writeCellCentres -time 0 > log.centres 2>&1
+)
+python3 scripts/make_case.py --initial "$run" "$r"
+(
+  cd "$r"
+  postProcess -dict system/initialPlanes -fields '(smoke T U rho)' -time 0 > log.initialPlanes 2>&1
+  postProcess -dict system/initialPressure -fields '(p)' -time 0 > log.initialPressure 2>&1
+  decomposePar -fileHandler collated -force > log.decomposePar 2>&1
+)
+if $setupOnly; then echo "set up, not solved: $r"; exit 0; fi
+
+# ---- 0-600 s; the monitor holds the run at 60 s until runs/operator_end gives the end time
+[ -f runs/operator_end ] || echo 600 > runs/operator_end
+(
+  cd "$r"
+  mpirun -np 2 buoyantPimpleFoam -parallel -fileHandler collated > log.solver 2>&1
+  grep -q '^End' log.solver || { echo "$r: the solve did not end, see log.solver" >&2; exit 1; }
+  reconstructPar -fileHandler collated > log.reconstructPar 2>&1
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.solver" ] && grep -q '^End' "runs/$1/log.solver"; }
+if solved shut && solved tilted; then
+  python3 scripts/extract_results.py runs results
+fi
