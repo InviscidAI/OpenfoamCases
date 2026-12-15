@@ -1,0 +1,63 @@
+#!/bin/bash
+# An air purifier on the floor in the middle of a closed round living room of its own rated size (363 ft2, 8 ft
+# ceiling), at turbo (its CADR, 234 cfm, taken as clean flow), the room evenly hazy at the start, with the 60 in
+# ceiling fan above it off, blowing down or reversed to blow up at medium (1.70 m3/s). A 5 degree axisymmetric wedge
+# (pimpleFoam, isothermal, k-omega SST), the haze a passive scalar C = 1 at t = 0, from rest to 1200 s.
+#
+#   ./Allrun fan_off|fan_on|fan_reversed [nProcs]
+#   ./Allrun --setup-only fan_off|fan_on|fan_reversed [nProcs]
+#
+# fan_off       the purifier alone
+# fan_on        the fan blowing down
+# fan_reversed  the fan blowing up, the same flow and swirl turned round
+# nProcs        MPI ranks, default 2 (what all three solved runs used: scotch, collated)
+# --setup-only  writes the run and the mesh, checks the mesh, writes the t = 0 section, decomposes the run and
+#               stops before the solve
+#
+# scripts/make_case.py writes runs/<run>'s 0/, constant/ and system/ from scripts/design.json and template/;
+# scripts/make_mesh.py writes its blockMeshDict and topoSetDict. The solve compiles controlDict's coded monitor
+# (monitor102) at its start; at 60 s the monitor holds the run until runs/<run>/results/continue_to holds an end time
+# (the study's 60 s check and cost cap), which this script writes before the solve: 1200. When all three runs have
+# solved, scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v pimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}; nproc=${2:-2}
+case "$run" in
+  fan_off|fan_on|fan_reversed) ;;
+  *) echo "usage: $0 [--setup-only] fan_off|fan_on|fan_reversed [nProcs]" >&2; exit 2 ;;
+esac
+
+r=runs/$run
+[ -e "$r" ] && { echo "$r exists; remove it first (./Allclean removes runs/)" >&2; exit 1; }
+python3 scripts/make_case.py "$run" "$r"
+python3 scripts/make_mesh.py "$r"
+(
+  cd "$r"
+  [ "$nproc" = 2 ] || foamDictionary -entry numberOfSubdomains -set "$nproc" system/decomposeParDict > /dev/null
+  blockMesh > log.blockMesh 2>&1
+  topoSet > log.topoSet 2>&1                                    # the cellZone fanZone
+  checkMesh -allGeometry -allTopology > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+  postProcess -dict system/sample0 -time 0 -fields '(C U k)' > log.initialPlane 2>&1   # the t = 0 section
+  decomposePar -fileHandler collated > log.decomposePar 2>&1
+)
+if $setupOnly; then echo "set up, not solved: $r"; exit 0; fi
+
+# ---- 0-1200 s
+(
+  cd "$r"
+  echo 1200 > results/continue_to
+  mpirun -np "$nproc" pimpleFoam -parallel -fileHandler collated > log.solver 2>&1
+  grep -q '^End' log.solver || { echo "$r: the solve did not end, see log.solver" >&2; exit 1; }
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.solver" ] && grep -q '^End' "runs/$1/log.solver"; }
+if solved fan_off && solved fan_on && solved fan_reversed; then
+  python3 scripts/extract_results.py runs results
+fi

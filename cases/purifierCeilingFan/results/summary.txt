@@ -1,0 +1,15 @@
+Haze left at the seated head on the sofa (r 2.53-2.93 m, z 0.95-1.25 m), % of the starting haze:
+     60 s: fan off 91.2, fan blowing down 94.1, fan reversed, blowing up 94.8; room mean 92.1 / 92.7 / 92.6; perfectly mixed 92.3
+    300 s: fan off 71.1, fan blowing down 69.3, fan reversed, blowing up 69.8; room mean 66.3 / 68.4 / 68.3; perfectly mixed 66.8
+    600 s: fan off 47.3, fan blowing down 47.3, fan reversed, blowing up 47.7; room mean 44.3 / 46.7 / 46.7; perfectly mixed 44.7
+    900 s: fan off 31.6, fan blowing down 32.3, fan reversed, blowing up 32.6; room mean 29.6 / 31.9 / 31.9; perfectly mixed 29.8
+   1200 s: fan off 21.1, fan blowing down 22.1, fan reversed, blowing up 22.3; room mean 19.8 / 21.8 / 21.8; perfectly mixed 19.9
+  fan blowing down minus fan off at the sofa: from -3.2 points (14 s) to +7.4 (34 s), +1.0 at 1200 s
+  fan reversed, blowing up minus fan off at the sofa: from -2.3 points (164 s) to +8.3 (34 s), +1.2 at 1200 s
+  fan reversed, blowing up minus fan blowing down at the sofa: from -0.0 points (2 s) to +2.4 (14 s), +0.2 at 1200 s
+The purifier's delivered share of its rating over 60-1200 s: fan off 100.5%, fan blowing down 94.5%, fan reversed, blowing up 94.2%
+Gross flow through the fan plane at 1200 s (m3/s): fan off 0.000 down and 0.438 up, fan blowing down 1.798 down and 0.136 up, fan reversed, blowing up 0.202 down and 1.797 up
+The sofa's mean air speed at 1200 s (m/s): fan off 0.15, fan blowing down 0.48, fan reversed, blowing up 0.71
+Haze budget closure over the run (% of the haze removed): fan off -0.0260, fan blowing down -0.0103, fan reversed, blowing up -0.0224
+The planes' sofa ring matches the monitor to 7.3e-07, 3.7e-07, 3.9e-07 points at every 2 s write
+Clip window ends passing the rule: 510-1200 s; the clip runs 0-1200 s

@@ -1,0 +1,5 @@
+FoamFile { version 2.0; format ascii; class dictionary; object controlDict; }
+functions {
+rzEarly { type surfaces; libs (sampling); timeStart 0; timeEnd 60; writeControl adjustableRunTime; writeInterval 0.5; surfaceFormat vtk; fields (C U k); interpolationScheme cell; surfaces ( rz { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0 0 0); normal (0 1 0); } interpolate false; } ); }
+rzLate { type surfaces; libs (sampling); timeStart 60; timeEnd 1200; writeControl adjustableRunTime; writeInterval 1; surfaceFormat vtk; fields (C U k); interpolationScheme cell; surfaces ( rz { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0 0 0); normal (0 1 0); } interpolate false; } ); }
+}

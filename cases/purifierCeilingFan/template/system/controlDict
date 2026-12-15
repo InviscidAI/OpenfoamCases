@@ -1,0 +1,91 @@
+FoamFile
+{ version 2.0; format ascii; class dictionary; object controlDict; }
+application pimpleFoam; startFrom startTime; startTime 0; stopAt endTime; endTime 1200; deltaT 0.001;
+writeControl adjustableRunTime; writeInterval 60; writeFormat binary; writeCompression on; purgeWrite 0;
+adjustTimeStep yes; maxCo 8; maxDeltaT 0.05; runTimeModifiable false;
+functions
+{
+scalarHaze { type scalarTransport; libs (solverFunctionObjects); field C; phi phi; alphaD 1.4285714285714286; alphaDt 1.4285714285714286; bounded01 false; executeControl timeStep; executeInterval 1; writeControl none; }
+rzEarly { type surfaces; libs (sampling); timeStart 0; timeEnd 60; writeControl adjustableRunTime; writeInterval 0.5; surfaceFormat vtk; fields (C U k); interpolationScheme cell; surfaces ( rz { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0 0 0); normal (0 1 0); } interpolate false; } ); }
+rzLate { type surfaces; libs (sampling); timeStart 60; timeEnd 1200; writeControl adjustableRunTime; writeInterval 1; surfaceFormat vtk; fields (C U k); interpolationScheme cell; surfaces ( rz { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0 0 0); normal (0 1 0); } interpolate false; } ); }
+monitor102
+{
+ type coded; libs (utilityFunctionObjects); name monitor102;
+ executeControl timeStep; executeInterval 1; writeControl none;
+ codeInclude
+ #{
+ #include "fvCFD.H"
+ #include <fstream>
+ #include <iomanip>
+ #include <unistd.h>
+ #};
+ codeOptions #{ -I$(LIB_SRC)/finiteVolume/lnInclude #};
+ codeLibs #{ -lfiniteVolume #};
+ codeExecute
+ #{
+ const fvMesh& m=mesh();
+ const auto& c=m.lookupObject<volScalarField>("C");
+ const auto& u=m.lookupObject<volVectorField>("U");
+ const auto& ph=m.lookupObject<surfaceScalarField>("phi");
+ scalar t=m.time().value(),dt=m.time().deltaTValue();
+ scalar sums[12]={0}; scalar lo=GREAT,hi=-GREAT,um=0;
+ vector lop=vector::zero,hip=vector::zero;
+ scalar zlo=GREAT,zhi=-GREAT,rhi=-GREAT,ceilr=-GREAT,floorr=-GREAT,jet=0,downlow=GREAT;
+ forAll(c,i) {
+  vector x=m.C()[i]; scalar r=Foam::sqrt(sqr(x.x())+sqr(x.y())),z=x.z(),v=m.V()[i],s=mag(u[i]);
+  sums[0]+=v;sums[1]+=v*c[i];
+  bool boxes[4]={r>=2.53&&r<=2.93&&z>=.95&&z<=1.25,r>=1.2&&r<=1.6&&z>=1.45&&z<=1.75,r>=2.53&&r<=2.93&&z<=.30,z>=2.2384};
+  for(label b=0;b<4;++b) if(boxes[b]) {sums[2+2*b]+=v; sums[3+2*b]+=v*c[i];}
+  if(boxes[0]) sums[10]+=v*s;
+  if(c[i]<lo){lo=c[i];lop=x;} if(c[i]>hi){hi=c[i];hip=x;} um=max(um,s);
+  if(c[i]<.9){zlo=min(zlo,z);zhi=max(zhi,z);rhi=max(rhi,r);if(z>2.2384)ceilr=max(ceilr,r);if(z<.10)floorr=max(floorr,r);}
+  if(r<.13&&z>.52&&u[i].z()>.2)jet=max(jet,z);
+  if(r<.76&&u[i].z()<-.2)downlow=min(downlow,z);
+ }
+ for(label j=0;j<12;++j)reduce(sums[j],sumOp<scalar>());
+ scalar gl=lo,gh=hi;reduce(gl,minOp<scalar>());reduce(gh,maxOp<scalar>());
+ if(lo!=gl)lop=vector::zero;if(hi!=gh)hip=vector::zero;
+ reduce(lop,sumOp<vector>());reduce(hip,sumOp<vector>());
+ reduce(um,maxOp<scalar>());reduce(zlo,minOp<scalar>());reduce(zhi,maxOp<scalar>());reduce(rhi,maxOp<scalar>());reduce(ceilr,maxOp<scalar>());reduce(floorr,maxOp<scalar>());reduce(jet,maxOp<scalar>());reduce(downlow,minOp<scalar>());
+ scalar qi=0,qo=0,ci=0,fd=0,fu=0;
+ label ip=m.boundaryMesh().findPatchID("intake"),op=m.boundaryMesh().findPatchID("outlet");
+ forAll(ph.boundaryField()[ip],j){scalar f=ph.boundaryField()[ip][j];qi+=mag(f);ci+=max(f,scalar(0))*c.boundaryField()[ip][j];}
+ forAll(ph.boundaryField()[op],j)qo+=mag(ph.boundaryField()[op][j]);
+ forAll(ph,j) { const vector& x=m.Cf()[j];scalar r=Foam::sqrt(sqr(x.x())+sqr(x.y())); if(mag(x.z()-2.21)<1e-7&&r<.76&&mag(m.Sf()[j].z())>SMALL){scalar f=ph[j]*(m.Sf()[j].z()>0?1:-1);fd+=max(-f,scalar(0));fu+=max(f,scalar(0));} }
+ for(auto* v:{&qi,&qo,&ci,&fd,&fu})reduce(*v,sumOp<scalar>());
+ ci=qi>SMALL?ci/qi:1; scalar mean=sums[1]/sums[0];
+ static scalar previous=-1,removed=0,initial=-1,lastSummary=-5;
+ scalar total=sums[1]*72,rate=previous<0?0:(total-previous)/dt;
+ if(initial<0)initial=total;
+ removed+=qi*72*ci*dt;previous=total;
+ fileName base=m.time().globalPath()/"results";
+ if(Pstream::master()) {
+  std::ofstream out((base/"monitors.csv").c_str(),std::ios::app);out<<std::setprecision(14);
+  if(t<.002)out<<"time_s,dt_s,sofa,standing_head,sofa_feet,under_ceiling,sofa_speed_ms,room_C,intake_C,mixed_C,delivered_share,total_C_m3,dtotal_dt_m3s,removal_m3s,budget_residual_m3s,removed_integral_m3,intake_Q_m3s,outlet_Q_m3s,fan_down_m3s,fan_up_m3s,Umax_ms,Cmin,Cmax,Cmin_x,Cmin_y,Cmin_z,Cmax_x,Cmax_y,Cmax_z,clean_zmin,clean_zmax,clean_rmax,ceiling_clean_rmax,floor_clean_rmax,jet_height_m,downwash_lowest_m\n";
+  out<<t<<','<<dt;
+  for(label b=0;b<4;++b)out<<','<<sums[3+2*b]/sums[2+2*b];
+  out<<','<<sums[10]/sums[2]<<','<<mean<<','<<ci<<','<<Foam::exp(-t/744.3377428126571)<<','<<ci/mean<<','<<total<<','<<rate<<','<<qi*72*ci<<','<<rate+qi*72*ci<<','<<removed<<','<<qi*72<<','<<qo*72<<','<<fd*72<<','<<fu*72<<','<<um<<','<<gl<<','<<gh<<','<<lop.x()<<','<<lop.y()<<','<<lop.z()<<','<<hip.x()<<','<<hip.y()<<','<<hip.z()<<','<<zlo<<','<<zhi<<','<<rhi<<','<<ceilr<<','<<floorr<<','<<jet<<','<<downlow<<'\n';out.close();
+  if(t-lastSummary>=5-1e-6){Info<<"MONITOR102 time="<<t<<" sofa="<<sums[3]/sums[2]<<" room="<<mean<<" intake="<<ci<<" Umax="<<um<<" C=["<<gl<<","<<gh<<"]"<<endl;lastSummary=t;}
+ }
+ if(gl<-.01||gh>1.01){if(Pstream::master()){std::ofstream out((base/"STOP.md").c_str());out<<"Scalar outside limits at t="<<t<<" min="<<gl<<" at "<<lop.x()<<","<<lop.y()<<","<<lop.z()<<" max="<<gh<<" at "<<hip.x()<<","<<hip.y()<<","<<hip.z();}FatalErrorInFunction<<"SCALAR_LIMIT102"<<exit(FatalError);}
+ static bool checked=false;
+ if(t>=60-1e-7&&!checked){
+  // Every rank records its limiting local cells; the coordinator ranks the combined table.
+  tmp<volScalarField> sf=fvc::surfaceSum(mag(ph));
+  std::vector<std::pair<scalar,label>> ranked;
+  forAll(c,i)ranked.emplace_back(.5*dt*sf()[i]/m.V()[i],i);
+  std::sort(ranked.rbegin(),ranked.rend());
+  std::ofstream co((base/("courant_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str());
+  co<<"Co,cell,volume_m3,size_m,speed_ms,x,y,z,dt_s,rank\n";
+  for(label j=0;j<min(label(20),label(ranked.size()));++j){label i=ranked[j].second;vector x=m.C()[i];co<<ranked[j].first<<','<<i<<','<<m.V()[i]<<','<<Foam::cbrt(m.V()[i])<<','<<mag(u[i])<<','<<x.x()<<','<<x.y()<<','<<x.z()<<','<<dt<<','<<Pstream::myProcNo()<<'\n';}co.close();
+  if(Pstream::master()){std::ofstream ready((base/"ready60").c_str());ready<<t<<'\n';}
+  while(!isFile(base/"continue_to")) ::sleep(1);
+  std::ifstream gate((base/"continue_to").c_str());scalar end;gate>>end;const_cast<Time&>(m.time()).setEndTime(end);checked=true;
+ }
+ if(checked&&t>60&&isFile(base/"continue_to")){
+  std::ifstream update((base/"continue_to").c_str());scalar requested;update>>requested;
+  if(update&&requested<m.time().endTime().value())const_cast<Time&>(m.time()).setEndTime(requested);
+ }
+ #};
+}
+}

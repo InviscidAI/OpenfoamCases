@@ -1,0 +1,12 @@
+FoamFile
+{ version 2.0; format ascii; class dictionary; object fvSolution; }
+solvers
+{
+p { solver GAMG; tolerance 1e-8; relTol 0.05; smoother DICGaussSeidel; }
+pFinal { $p; relTol 0; }
+"(U|k|omega)" { solver PBiCGStab; preconditioner DILU; tolerance 1e-8; relTol 0.05; }
+"(U|k|omega)Final" { solver PBiCGStab; preconditioner DILU; tolerance 1e-8; relTol 0; }
+C { solver PBiCGStab; preconditioner DILU; tolerance 1e-12; relTol 0; }
+}
+PIMPLE { momentumPredictor yes; nOuterCorrectors 4; finalOnLastPimpleIterOnly true; nCorrectors 2; nNonOrthogonalCorrectors 0; pRefCell 0; pRefValue 0; }
+relaxationFactors { equations { ".*" 1; C 0; } }

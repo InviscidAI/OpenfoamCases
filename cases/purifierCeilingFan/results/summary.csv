@@ -1,0 +1,39 @@
+quantity,unit,fan_off,fan_on,fan_reversed,note
+haze at the seated head (sofa) at 0 s,% of start,100.0000,100.0000,100.0000,
+haze at the seated head (sofa) at 30 s,% of start,93.8084,97.2884,98.2862,
+haze at the seated head (sofa) at 60 s,% of start,91.2150,94.0575,94.8495,
+haze at the seated head (sofa) at 120 s,% of start,88.9949,87.1140,87.6880,
+haze at the seated head (sofa) at 300 s,% of start,71.1410,69.2948,69.7648,
+haze at the seated head (sofa) at 600 s,% of start,47.3046,47.3210,47.6924,
+haze at the seated head (sofa) at 900 s,% of start,31.5980,32.3153,32.6029,
+haze at the seated head (sofa) at 1200 s,% of start,21.1082,22.0679,22.2876,
+"haze, room mean at 60 s",% of start,92.0581,92.7435,92.6184,
+"haze, room mean at 300 s",% of start,66.3200,68.3527,68.3353,
+"haze, room mean at 600 s",% of start,44.3285,46.6777,46.7152,
+"haze, room mean at 1200 s",% of start,19.7818,21.7679,21.8310,
+"haze, perfectly mixed room at 300 s",% of start,66.8283,66.8283,66.8283,"exp(-t / 744.34 s), the same purifier in 82.2 m3"
+"haze, perfectly mixed room at 600 s",% of start,44.6603,44.6603,44.6603,"exp(-t / 744.34 s), the same purifier in 82.2 m3"
+"haze, perfectly mixed room at 1200 s",% of start,19.9454,19.9454,19.9454,"exp(-t / 744.34 s), the same purifier in 82.2 m3"
+haze at the standing head at 600 s,% of start,44.7261,46.8975,46.9155,
+haze at the sofa's feet at 600 s,% of start,42.8764,46.2427,46.4654,
+haze in the air the purifier draws in at 600 s,% of start,44.2997,44.1131,44.0170,
+haze at the standing head at 1200 s,% of start,19.9593,21.8704,21.9246,
+haze at the sofa's feet at 1200 s,% of start,19.1344,21.5650,21.7142,
+haze in the air the purifier draws in at 1200 s,% of start,19.7699,20.5719,20.5733,
+sofa haze first below 99%,s,27.3440,11.0544,19.7465,every step
+"the purifier's delivered share of its rating, 60-1200 s",%,100.5467,94.5086,94.2080,"haze it removes / (CADR x room mean), integrated over time"
+"haze budget closure, first step to 1200 s",% of removed,-0.0260,-0.0103,-0.0224,"change in the room plus removed, every step"
+purifier flow at 600 s,m3/s,0.1104,0.1104,0.1104,
+gross flow down through the fan plane at 600 s,m3/s,0.0000,1.7985,0.2015,"z = 2.21 m, r < 0.76 m"
+gross flow up through the fan plane at 600 s,m3/s,0.4380,0.1362,1.7969,
+the sofa's mean air speed at 600 s,m/s,0.1538,0.4848,0.7051,
+purifier flow at 1200 s,m3/s,0.1104,0.1104,0.1104,
+gross flow down through the fan plane at 1200 s,m3/s,0.0000,1.7985,0.2016,"z = 2.21 m, r < 0.76 m"
+gross flow up through the fan plane at 1200 s,m3/s,0.4380,0.1362,1.7969,
+the sofa's mean air speed at 1200 s,m/s,0.1537,0.4848,0.7051,
+"largest speed in the room, 0-1200 s",m/s,2.9921,4.5413,4.7894,every step
+largest speed in the room after 10 s,m/s,2.9915,3.2063,3.4093,
+"C lowest, 0-1200 s",-,3.75e-09,6.68e-10,3.25e-09,
+"C highest, 0-1200 s",-,1.000000046,1.000000168,1.000000290,
+"sofa: plane against monitor, largest difference",points,0.0000,0.0000,0.0000,every 2 s write
+clip window ends that pass the rule,s,510-1200,510-1200,510-1200,every 30 s step in the range passes
