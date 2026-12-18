@@ -1,0 +1,13 @@
+type surfaces;
+libs (sampling);
+writeControl writeTime;
+surfaceFormat vtk;
+formatOptions { vtk { format binary; legacy false; } }
+fields (smoke T U rho);
+interpolationScheme cell;
+surfaces
+(
+side_pan { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (-0.2125 0 0); normal (1 0 0); } interpolate false; }
+side_vent { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0.0125 0 0); normal (1 0 0); } interpolate false; }
+front_pan { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0 -0.1125 0); normal (0 1 0); } interpolate false; }
+);

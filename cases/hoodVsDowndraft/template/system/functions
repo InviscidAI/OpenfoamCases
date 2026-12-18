@@ -1,0 +1,183 @@
+smokeMonitor
+{
+type coded; libs (utilityFunctionObjects); name kitchenSmokeMonitor;
+executeControl timeStep; executeInterval 1; writeControl writeTime;
+codeOptions #{ -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude -I$(LIB_SRC)/thermophysicalModels/specie/lnInclude -I$(LIB_SRC)/finiteVolume/lnInclude -I$(LIB_SRC)/meshTools/lnInclude -I$(LIB_SRC)/TurbulenceModels/turbulenceModels/lnInclude -I$(LIB_SRC)/TurbulenceModels/compressible/lnInclude #};
+codeLibs #{ -lfiniteVolume -lmeshTools -lcompressibleTurbulenceModels #};
+codeInclude
+#{
+#include "fvCFD.H"
+
+#include <fstream>
+#include <algorithm>
+#};
+codeData
+#{
+autoPtr<volScalarField> smokePtr_;
+scalar extracted_=0,makeup_=0,boundedTotal_=0,heatAdv_=0,heatWall_=0;
+bool headerWritten_=false;
+label upwardWrites_=0;
+#};
+codeExecute
+#{
+const fvMesh& mesh = refCast<const fvMesh>(obr_);
+const Time& rt=mesh.time();
+volScalarField& rho=const_cast<volScalarField&>(mesh.lookupObject<volScalarField>("rho"));
+const volVectorField& U=mesh.lookupObject<volVectorField>("U");
+const volScalarField& T=mesh.lookupObject<volScalarField>("T");
+const surfaceScalarField& phi=mesh.lookupObject<surfaceScalarField>("phi");
+if (!smokePtr_.valid()) {
+ smokePtr_.reset(new volScalarField(IOobject("smoke","0",mesh,IOobject::MUST_READ,IOobject::NO_WRITE),mesh));
+ smokePtr_->oldTime();
+ scalar vol=0;label nn=0;const labelList& zone=mesh.cellZones()[mesh.cellZones().findZoneID("panSource")];
+ forAll(zone,i){vol+=mesh.V()[zone[i]];nn++;} reduce(vol,sumOp<scalar>());reduce(nn,sumOp<label>());
+ Info<<"Smoke absolute source 1e-6 kg/s selected "<<nn<<" cells volume "<<vol<<endl;
+}
+volScalarField& s=smokePtr_();
+const volScalarField& nut=mesh.lookupObject<volScalarField>("nut");
+volScalarField Dsmoke("Dsmoke",dimensionedScalar("muSc",dimMass/dimLength/dimTime,1.85e-5/0.71)+rho*nut/0.85);
+volScalarField source(IOobject("smokeSource",rt.timeName(),mesh,IOobject::NO_READ,IOobject::NO_WRITE,false),mesh,dimensionedScalar(dimMass/dimVolume/dimTime,0));
+const labelList& zone=mesh.cellZones()[mesh.cellZones().findZoneID("panSource")];
+forAll(zone,i)source[zone[i]]=1e-6/0.0013750000000000012;
+fvScalarMatrix eqn(fvm::ddt(rho,s)+fvm::div(phi,s,"div(phi,smoke)")-fvm::laplacian(Dsmoke,s)==source);
+eqn.solve();
+scalar bounded=0;
+forAll(s,i){scalar old=s[i];s[i]=min(max(old,scalar(0)),scalar(1));bounded+=(s[i]-old)*rho[i]*mesh.V()[i];}
+reduce(bounded,sumOp<scalar>());boundedTotal_+=bounded;s.correctBoundaryConditions();
+scalar dt=rt.deltaTValue(), t=rt.value();
+scalar shaft=0;
+scalar stored=0,room=0,canopy=0,airmass=0,cook=0,cookV=0,ceiling=0,ceilingV=0,head=0,headV=0,energy=0;
+scalar umax=0,tmin=GREAT,tmax=-GREAT,smin=GREAT,smax=-GREAT;vector umaxC(0,0,0);
+scalar brMax=0;
+label bcount=0;
+forAll(s,i){const vector& c=mesh.C()[i];scalar v=mesh.V()[i],rs=rho[i]*s[i];stored+=rs*v;airmass+=rho[i]*v;energy+=rho[i]*1005*(T[i]-293.15)*v;
+ bool inside=c.x()>-0.425 && c.x()<0.425 && c.y()>-0.275 && c.y()<0.275 && c.z()>1.65 && c.z()<1.775;
+ if(inside && mesh.boundaryMesh()[0].size()>100)canopy+=rs*v;else room+=rs*v;
+ bool hoodbox=c.x()>-0.45 && c.x()<0.45 && c.y()>-0.3 && c.y()<0.3 && c.z()>1.65 && c.z()<1.8;
+ if(magSqr(c-vector(-0.225,-0.55,1.575))<0.09 && c.y()>-0.55 && !hoodbox){cook+=rs*v;cookV+=v;bcount++;brMax=max(brMax,rs*2.5e7);}
+ if(c.z()>=2.1){ceiling+=rs*v;ceilingV+=v;}
+ if(c.z()>1.45 && c.z()<1.7 && c.y()>1){head+=rs*v;headV+=v;}
+ scalar speed=mag(U[i]);if(speed>umax){umax=speed;umaxC=c;} tmin=min(tmin,T[i]);tmax=max(tmax,T[i]);smin=min(smin,s[i]);smax=max(smax,s[i]);
+}
+// Global hood flag from patch area (processor-local patch counts cannot identify a run).
+scalar exarea=gSum(mesh.magSf().boundaryField()[0]);
+if(exarea<0.1){room=0;canopy=0;forAll(s,i){const vector& c=mesh.C()[i];scalar m=rho[i]*s[i]*mesh.V()[i];bool sh=mag(c.x())<.075&&mag(c.y())<.075&&c.z()>0.732247&&c.z()<.9;if(sh)shaft+=m;else room+=m;}}
+// Correct room mask in parallel hood ranks (some ranks have no extraction faces).
+if(exarea>0.1){room=0;canopy=0;forAll(s,i){const vector& c=mesh.C()[i];scalar m=rho[i]*s[i]*mesh.V()[i];bool inside=c.x()>-0.425&&c.x()<0.425&&c.y()>-0.275&&c.y()<0.275&&c.z()>1.65&&c.z()<1.775;if(inside)canopy+=m;else room+=m;}}
+for(scalar* q : {&stored,&room,&canopy,&shaft,&airmass,&cook,&cookV,&ceiling,&ceilingV,&head,&headV,&energy})reduce(*q,sumOp<scalar>());
+reduce(brMax,maxOp<scalar>());reduce(bcount,sumOp<label>());if(rt.timeIndex()==1)Info<<"Breathing cells "<<bcount<<" volume "<<cookV<<endl;
+scalar localmax=umax;reduce(umax,maxOp<scalar>());if(localmax!=umax)umaxC=vector::zero;reduce(umaxC,sumOp<vector>());reduce(tmin,minOp<scalar>());reduce(tmax,maxOp<scalar>());reduce(smin,minOp<scalar>());reduce(smax,maxOp<scalar>());
+scalarField fluxes(4*5,0);scalar erate=0,mrate=0,heatAdv=0;
+forAll(mesh.boundary(),p){if(p>=4)continue;const auto& ph=phi.boundaryField()[p];const auto& rh=rho.boundaryField()[p];const auto& sp=s.boundaryField()[p];const auto& tp=T.boundaryField()[p];forAll(ph,f){scalar mf=ph[f],vf=mf/rh[f];fluxes[p*5]+=max(vf,scalar(0));fluxes[p*5+1]+=max(-vf,scalar(0));fluxes[p*5+2]+=max(mf,scalar(0));fluxes[p*5+3]+=max(-mf,scalar(0));fluxes[p*5+4]+=mf*sp[f];heatAdv+=mf*1005*(tp[f]-293.15);}}
+Pstream::listCombineGather(fluxes,plusEqOp<scalar>());Pstream::listCombineScatter(fluxes);reduce(heatAdv,sumOp<scalar>());
+erate=fluxes[4];mrate=fluxes[9];extracted_+=erate*dt;makeup_+=mrate*dt;heatAdv_+=heatAdv*dt;
+scalar wallRate=0;volScalarField alpha("alphaHeat",dimensionedScalar("muPr",dimMass/dimLength/dimTime,1.85e-5/0.71)+mesh.lookupObject<volScalarField>("alphat"));
+for(label p=2;p<min(label(4),mesh.boundary().size());++p) wallRate-=gSum(alpha.boundaryField()[p]*T.boundaryField()[p].snGrad()*mesh.magSf().boundaryField()[p])*1005;
+heatWall_+=wallRate*dt;
+fileName out=rt.globalPath()/"postProcessing";if(Pstream::master()){
+ mkDir(out);std::ofstream csv((out/"monitors.csv").c_str(),std::ios::app);csv.precision(12);
+ if(!headerWritten_){csv<<"time_s,deltaT_s,cook_ugm3,room_mg,canopy_mg,shaft_mg,ceiling_ugm3,far_head_ugm3,released_kg,extracted_kg,makeup_kg,stored_kg,closure_kg,bounded_kg,air_mass_kg,energy_J,heat_adv_J,heat_wall_J,Umax_ms,Umax_x,Umax_y,Umax_z,Tmin_K,Tmax_K,smoke_min,smoke_max,breathing_max_ugm3";for(label p=0;p<4;++p)csv<<",p"<<p<<"_Qout,p"<<p<<"_Qin,p"<<p<<"_Mout,p"<<p<<"_Min,p"<<p<<"_smoke_net";csv<<std::endl;headerWritten_=true;}
+ csv<<t<<','<<dt<<','<<cook/cookV*2.5e7<<','<<room*25000<<','<<canopy*25000<<','<<shaft*25000<<','<<ceiling/ceilingV*2.5e7<<','<<head/headV*2.5e7<<','<<t*1e-6<<','<<extracted_<<','<<makeup_<<','<<stored<<','<<t*1e-6-extracted_-makeup_-stored<<','<<boundedTotal_<<','<<airmass<<','<<energy<<','<<heatAdv_<<','<<heatWall_<<','<<umax<<','<<umaxC.x()<<','<<umaxC.y()<<','<<umaxC.z()<<','<<tmin<<','<<tmax<<','<<smin<<','<<smax<<','<<brMax;forAll(fluxes,i)csv<<','<<fluxes[i];csv<<std::endl;
+}
+
+// Operator end-time override is independent of runTimeModifiable (which remains false).
+scalar requestedEnd=rt.endTime().value();
+if(Pstream::master()){std::ifstream ef((rt.globalPath()/"END_TIME").c_str());if(ef)ef>>requestedEnd;}
+Pstream::broadcast(requestedEnd);if(requestedEnd<rt.endTime().value())const_cast<Time&>(rt).setEndTime(requestedEnd);
+if(rt.writeTime() && mag(t-round(t))<1e-6){
+ scalarField co=0.5*dt*fvc::surfaceSum(mag(phi))().primitiveField()/(rho.primitiveField()*mesh.V());
+ labelList order;sortedOrder(co,order);
+ fileName od=rt.globalPath()/"postProcessing";mkDir(od);
+ std::ofstream f((od/("courant_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str(),std::ios::app);f.precision(12);
+ for(label j=0;j<min(label(10),order.size());++j){label i=order[order.size()-1-j];const vector& c=mesh.C()[i];f<<t<<','<<j+1<<','<<co[i]<<','<<dt<<','<<mesh.V()[i]<<','<<mag(U[i])<<','<<c.x()<<','<<c.y()<<','<<c.z()<<std::endl;}
+}
+
+
+if(rt.writeTime()){
+ fileName od=rt.globalPath()/"postProcessing";mkDir(od);
+ std::ofstream vc((od/("vent_cells_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str(),std::ios::app);
+std::ofstream vf((od/("extract_faces_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str(),std::ios::app);
+std::ofstream vv((od/("max_velocity_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str(),std::ios::app);
+std::ofstream cf((od/("Co_top_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str(),std::ios::app);
+std::ofstream df((od/("Co_sum_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str(),std::ios::app);
+std::ofstream sc((od/("source_faces_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str(),std::ios::app);
+ vc.precision(12);vf.precision(12);vv.precision(12);cf.precision(12);df.precision(12);sc.precision(12);
+ label best=0;scalar bm=-1;
+ forAll(s,i){const vector& c=mesh.C()[i];if(mag(U[i])>bm){bm=mag(U[i]);best=i;}if(mag(c.x())<.075&&mag(c.y())<.075&&c.z()>.9&&c.z()<.925)vc<<t<<','<<c.x()<<','<<c.y()<<','<<c.z()<<','<<U[i].x()<<','<<U[i].y()<<','<<U[i].z()<<','<<rho[i]<<','<<s[i]<<std::endl;}
+ const vector& c=mesh.C()[best];vv<<t<<','<<bm<<','<<c.x()<<','<<c.y()<<','<<c.z()<<','<<U[best].x()<<','<<U[best].y()<<','<<U[best].z()<<std::endl;
+ forAll(mesh.boundary()[0],f){const vector& c=mesh.Cf().boundaryField()[0][f];const vector& v=U.boundaryField()[0][f];vf<<t<<','<<c.x()<<','<<c.y()<<','<<c.z()<<','<<v.x()<<','<<v.y()<<','<<v.z()<<','<<rho.boundaryField()[0][f]<<','<<s.boundaryField()[0][f]<<','<<phi.boundaryField()[0][f]<<','<<mesh.magSf().boundaryField()[0][f]<<std::endl;}
+ scalarField co=0.5*dt*fvc::surfaceSum(mag(phi))().primitiveField()/(rho.primitiveField()*mesh.V());labelList order;sortedOrder(co,order);
+ for(label j=0;j<min(label(10),order.size());++j){label i=order[order.size()-1-j];const vector& c=mesh.C()[i];cf<<t<<','<<j+1<<','<<co[i]<<','<<dt<<','<<mesh.V()[i]<<','<<mag(U[i])<<','<<c.x()<<','<<c.y()<<','<<c.z()<<std::endl;}
+}
+
+
+if(rt.writeTime() && t>=1.5 && exarea<0.1){
+ scalar maxUz=-GREAT;label nvent=0;forAll(s,i){const vector& c=mesh.C()[i];if(mag(c.x())<.075&&mag(c.y())<.075&&c.z()>0.732247&&c.z()<.925){maxUz=max(maxUz,U[i].z());nvent++;}}
+ reduce(maxUz,maxOp<scalar>());reduce(nvent,sumOp<label>());if(maxUz>0)upwardWrites_++;
+ if(Pstream::master()){
+  std::ofstream gf((rt.globalPath()/"postProcessing/vent_gate.csv").c_str(),std::ios::app);gf.precision(12);gf<<t<<','<<nvent<<','<<maxUz<<','<<upwardWrites_<<','<<umax<<','<<umaxC.x()<<','<<umaxC.y()<<','<<umaxC.z()<<std::endl;
+  if(upwardWrites_>1){std::ofstream stop((rt.globalPath()/"postProcessing/STOP_upward").c_str());stop<<t<<","<<maxUz<<","<<upwardWrites_<<std::endl;}
+ }
+}
+
+
+if(rt.writeTime()){
+ fileName od=rt.globalPath()/"postProcessing";mkDir(od);
+ if(exarea<0.1){std::ofstream sf((od/("shaft_cells_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str(),std::ios::app);sf.precision(12);forAll(s,i){const vector& c=mesh.C()[i];if(mag(c.x())<.075&&mag(c.y())<.075&&c.z()>0.732247&&c.z()<.9)sf<<t<<','<<c.x()<<','<<c.y()<<','<<c.z()<<','<<U[i].x()<<','<<U[i].y()<<','<<U[i].z()<<','<<rho[i]<<','<<s[i]<<std::endl;}}
+ else{
+  label nd=0,nt=0;scalar maxDown=0,sumDown=0;forAll(s,i){const vector& c=mesh.C()[i];if(mag(c.x())<.425&&mag(c.y())<.275&&c.z()>1.65&&c.z()<1.675){nt++;if(U[i].z()<0){nd++;sumDown-=U[i].z();maxDown=max(maxDown,-U[i].z());}}}
+  reduce(nd,sumOp<label>());reduce(nt,sumOp<label>());reduce(sumDown,sumOp<scalar>());reduce(maxDown,maxOp<scalar>());
+  if(Pstream::master()){std::ofstream hf((od/"hood_underside.csv").c_str(),std::ios::app);hf.precision(12);hf<<t<<','<<nt<<','<<nd<<','<<maxDown<<','<<(nd?sumDown/nd:0)<<std::endl;}
+ }
+}
+
+const_cast<surfaceScalarField&>(phi).writeOpt()=IOobject::NO_WRITE;
+// Suppress routine volume writes; sampled surfaces retain the registered fields.
+for(const word& n : wordList({"rho","p","p_rgh","T","U","k","omega","nut","alphat","h"})) {if(mesh.foundObject<volScalarField>(n))const_cast<volScalarField&>(mesh.lookupObject<volScalarField>(n)).writeOpt()=IOobject::NO_WRITE;else if(mesh.foundObject<volVectorField>(n))const_cast<volVectorField&>(mesh.lookupObject<volVectorField>(n)).writeOpt()=IOobject::NO_WRITE;}
+if(rt.writeTime()){
+ static const double gx[]={-2.2999999999999998,-2.2000000000000002,-2.1000000000000001,-2,-1.8999999999999999,-1.8,-1.7,-1.6000000000000001,-1.5,-1.3999999999999999,-1.3,-1.2,-1.1000000000000001,-1,-0.90000000000000002,-0.80040699999999998,-0.70542700000000003,-0.62944299999999997,-0.56865600000000005,-0.52002700000000002,-0.48112300000000002,-0.45000000000000001,-0.42499999999999999,-0.40000000000000002,-0.375,-0.34999999999999998,-0.32500000000000001,-0.29999999999999999,-0.27500000000000002,-0.25,-0.22500000000000001,-0.20000000000000001,-0.17499999999999999,-0.14999999999999999,-0.125,-0.10000000000000001,-0.074999999999999997,-0.050000000000000003,-0.025000000000000001,0,0.025000000000000001,0.050000000000000003,0.074999999999999997,0.10000000000000001,0.125,0.14999999999999999,0.17499999999999999,0.20000000000000001,0.22500000000000001,0.25,0.27500000000000002,0.29999999999999999,0.32500000000000001,0.34999999999999998,0.375,0.40000000000000002,0.42499999999999999,0.45000000000000001,0.48112300000000002,0.52002700000000002,0.56865600000000005,0.62944299999999997,0.70542700000000003,0.80040699999999998,0.90000000000000002,1,1.1000000000000001,1.2,1.3,1.3999999999999999,1.5,1.6000000000000001,1.7,1.8,1.8999999999999999,2,2.1000000000000001,2.2000000000000002,2.2999999999999998};
+static const double gy[]={-1.8999999999999999,-1.802144,-1.704288,-1.6064309999999999,-1.508575,-1.4107190000000001,-1.3128629999999999,-1.2150069999999999,-1.117151,-1.0192939999999999,-0.92597099999999999,-0.85131299999999999,-0.79158600000000001,-0.74380500000000005,-0.70557999999999998,-0.67500000000000004,-0.65000000000000002,-0.625,-0.59999999999999998,-0.57499999999999996,-0.55000000000000004,-0.52500000000000002,-0.5,-0.47499999999999998,-0.45000000000000001,-0.42499999999999999,-0.40000000000000002,-0.375,-0.34999999999999998,-0.32500000000000001,-0.29999999999999999,-0.27500000000000002,-0.25,-0.22500000000000001,-0.20000000000000001,-0.17499999999999999,-0.14999999999999999,-0.125,-0.10000000000000001,-0.074999999999999997,-0.050000000000000003,-0.025000000000000001,0,0.025000000000000001,0.050000000000000003,0.074999999999999997,0.10000000000000001,0.125,0.14999999999999999,0.17499999999999999,0.20000000000000001,0.22500000000000001,0.25,0.27500000000000002,0.29999999999999999,0.32500000000000001,0.34999999999999998,0.37442500000000001,0.40495700000000001,0.44312200000000002,0.49082700000000001,0.55045999999999995,0.625,0.71732600000000002,0.81641399999999997,0.91550200000000004,1.0145900000000001,1.1136779999999999,1.212766,1.3118540000000001,1.4109430000000001,1.5100309999999999,1.609119,1.708207,1.8072950000000001,1.9063829999999999,2.005471,2.1045590000000001,2.2036479999999998,2.3027359999999999,2.401824,2.500912,2.6000000000000001};
+static const double gz[]={0,0.10000000000000001,0.20000000000000001,0.293105,0.38621100000000003,0.47931600000000002,0.57242099999999996,0.66121300000000005,0.73224699999999998,0.78907400000000005,0.83453500000000003,0.87090500000000004,0.90000000000000002,0.92500000000000004,0.94999999999999996,0.97499999999999998,1,1.0249999999999999,1.05,1.075,1.1000000000000001,1.125,1.1499999999999999,1.175,1.2,1.2250000000000001,1.25,1.2749999999999999,1.3,1.325,1.3500000000000001,1.375,1.3999999999999999,1.425,1.45,1.4750000000000001,1.5,1.5249999999999999,1.55,1.575,1.6000000000000001,1.625,1.6499999999999999,1.675,1.7,1.7250000000000001,1.75,1.7749999999999999,1.8,1.830284,1.868139,1.915457,1.9639120000000001,2.0123660000000001,2.0608200000000001,2.1092740000000001,2.1577289999999998,2.2061829999999998,2.2546369999999998,2.3030910000000002,2.3515459999999999,2.3999999999999999};
+ scalarField side(82*61,0),front(78*61,0),plan(78*82,0),full(78*82*61,0),pm(78*82*61,0);
+ forAll(s,i){const vector& c=mesh.C()[i];label ix=std::upper_bound(gx,gx+79,c.x())-gx-1,iy=std::upper_bound(gy,gy+83,c.y())-gy-1,iz=std::upper_bound(gz,gz+62,c.z())-gz-1;label id=(ix*82+iy)*61+iz;scalar rs=rho[i]*s[i]*2.5e7;side[iy*61+iz]+=rs*(gx[ix+1]-gx[ix]);front[ix*61+iz]+=rs*(gy[iy+1]-gy[iy]);plan[ix*82+iy]+=rs*(gz[iz+1]-gz[iz]);full[id]=s[i];pm[id]=rs;}
+ Pstream::listCombineGather(side,plusEqOp<scalar>());Pstream::listCombineGather(front,plusEqOp<scalar>());Pstream::listCombineGather(plan,plusEqOp<scalar>());
+ bool integer=mag(t-round(t))<1e-6;
+ if(integer){Pstream::listCombineGather(full,plusEqOp<scalar>());Pstream::listCombineGather(pm,plusEqOp<scalar>());}
+ if(Pstream::master()){fileName raw=out/"raw";mkDir(raw);std::ofstream f((raw/(rt.timeName()+".columns")).c_str(),std::ios::binary);for(const scalarField* a : {&side,&front,&plan})forAll(*a,i){float x=(*a)[i];f.write(reinterpret_cast<char*>(&x),4);}if(integer){std::ofstream f3((raw/(rt.timeName()+".smoke3d")).c_str(),std::ios::binary),fp((raw/(rt.timeName()+".pm3d")).c_str(),std::ios::binary);forAll(full,i){float x=full[i],y=pm[i];f3.write(reinterpret_cast<char*>(&x),4);fp.write(reinterpret_cast<char*>(&y),4);}}}
+ if(mag(t-60)<1e-6 || mag(t-rt.endTime().value())<1e-6){s.write();phi.write();for(const word& n:wordList({"rho","p","p_rgh","T","k","omega","nut","alphat","h"}))if(mesh.foundObject<volScalarField>(n))mesh.lookupObject<volScalarField>(n).write();U.write();}
+}
+
+#};
+}
+clipPlanes
+{
+type surfaces;
+libs (sampling);
+writeControl writeTime;
+surfaceFormat vtk;
+formatOptions { vtk { format binary; legacy false; } }
+fields (smoke T U rho);
+interpolationScheme cell;
+surfaces
+(
+side_pan { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (-0.2125 0 0); normal (1 0 0); } interpolate false; }
+side_vent { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0.0125 0 0); normal (1 0 0); } interpolate false; }
+front_pan { type cuttingPlane; planeType pointAndNormal; pointAndNormalDict { point (0 -0.1125 0); normal (0 1 0); } interpolate false; }
+);
+
+}
+zipPlanes
+{
+type coded; libs (utilityFunctionObjects); name kitchenZipPlanes;
+executeControl timeStep; executeInterval 1; writeControl writeTime;
+codeInclude #{ #include "fvCFD.H"
+#include <cstdlib>
+#};
+codeWrite #{
+if(Pstream::master()){
+ const fvMesh& mesh=refCast<const fvMesh>(obr_);
+ std::string cmd="find "+std::string((mesh.time().globalPath()/"postProcessing/clipPlanes").c_str())+" -name '*.vtp' -exec gzip -f {} +";
+ std::system(cmd.c_str());
+}
+#};
+}

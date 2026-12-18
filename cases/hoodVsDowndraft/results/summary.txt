@@ -1,0 +1,19 @@
+hoodVsDowndraft: the same 548.3 m3/h by an island hood or a downdraft vent in the hob, 0-120 s from rest
+
+PM2.5 in the cook's breathing zone (ug/m3)     hood      downdraft
+  at  30 s                                      2.12     5.6e-11
+  at  60 s                                      1.89     1.1e-11
+  at  90 s                                      3.01     6.8e-12
+  at 120 s                                     15.04     8.6e-11
+  range over the 0.2 s writes, 0-120 s        0.00-25.31   0-1.4e-10
+  highest, every step                         25.31 at 40.55 s   1.4e-10
+
+smoke taken (% of released so far)            hood      downdraft
+  at  30 s                                     94.62       99.16
+  at  60 s                                     97.09       99.55
+  at  90 s                                     97.87       99.67
+  at 120 s                                     98.49       99.76
+
+at 120 s: released 3.000 mg; in the room 0.0371 / 0.0071 mg, canopy 0.0083 mg, shaft 0.00061 mg; budget closure -0.0034 / 0.0010 %
+extract 0.15231 / 0.15231 m3/s, make-up in 0.15021 / 0.14982 m3/s
+largest speed 1.62 / 7.58 m/s, hottest cell 590 / 671 K

@@ -1,0 +1,67 @@
+#!/bin/bash
+# Frying on the front left zone of a kitchen island's hob for two minutes from still air, with the same 548.3 m3/h
+# (323 cfm) drawn either by an open-bottomed island canopy hood 0.75 m above the worktop (hood) or by a flush
+# downdraft vent in the middle of the hob (downdraft). A 3-D kitchen of 4.6 x 4.5 x 2.4 m (buoyantPimpleFoam,
+# perfect gas, k-omega SST with buoyancy), 725 W and 1.5 mg/min of PM2.5 (a passive tracer) released over the pan,
+# from rest to 120 s.
+#
+#   ./Allrun hood|downdraft [nProcs]
+#   ./Allrun --setup-only hood|downdraft [nProcs]
+#
+# hood          the canopy hood, drawing through a grease filter across its whole inside
+# downdraft     the vent in the hob, drawing down a 17 cm shaft that holds its grease filter
+# nProcs        MPI ranks; default what the solved runs used: hood 1, downdraft 3 (scotch, collated)
+# --setup-only  writes the mesh and the run, checks the mesh, writes the t = 0 section, decomposes the run and
+#               stops before the solve
+#
+# scripts/make_mesh.py writes runs/<run>/constant/polyMesh straight (no blockMesh) and runs/<run>/grid.npz;
+# scripts/make_case.py writes 0/, constant/ and system/ from scripts/design.json and template/. The solve compiles
+# system/functions' coded monitor (kitchenSmokeMonitor), which also carries the smoke's transport, at its start. When
+# both runs have solved, scripts/extract_results.py writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v buoyantPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}
+case "$run" in
+  hood) solved_nproc=1 ;;
+  downdraft) solved_nproc=3 ;;
+  *) echo "usage: $0 [--setup-only] hood|downdraft [nProcs]" >&2; exit 2 ;;
+esac
+nproc=${2:-$solved_nproc}
+
+r=runs/$run
+[ -e "$r" ] && { echo "$r exists; remove it first (./Allclean removes runs/)" >&2; exit 1; }
+mkdir -p "$r"
+python3 scripts/make_mesh.py "$run" "$r" > "$r/log.make_mesh"
+python3 scripts/make_case.py "$run" "$r" > /dev/null
+(
+  cd "$r"
+  [ "$nproc" = "$solved_nproc" ] || foamDictionary -entry numberOfSubdomains -set "$nproc" system/decomposeParDict > /dev/null
+  checkMesh -allGeometry -allTopology > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+  postProcess -func clipPlanes -time 0 -fields '(smoke T U rho)' > log.initialPlanes 2>&1   # the t = 0 section
+  find postProcessing/clipPlanes/0 -name '*.vtp' -exec gzip -f {} +
+  if [ "$nproc" -gt 1 ]; then decomposePar -fileHandler collated > log.decomposePar 2>&1; fi
+)
+if $setupOnly; then echo "set up, not solved: $r"; exit 0; fi
+
+# ---- 0-120 s
+(
+  cd "$r"
+  if [ "$nproc" -gt 1 ]; then
+    mpirun -np "$nproc" buoyantPimpleFoam -parallel -fileHandler collated > log.buoyantPimpleFoam 2>&1
+  else
+    buoyantPimpleFoam -fileHandler collated > log.buoyantPimpleFoam 2>&1
+  fi
+  grep -q '^End' log.buoyantPimpleFoam || { echo "$r: the solve did not end, see log.buoyantPimpleFoam" >&2; exit 1; }
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.buoyantPimpleFoam" ] && grep -q '^End' "runs/$1/log.buoyantPimpleFoam"; }
+if solved hood && solved downdraft; then
+  python3 scripts/extract_results.py runs results
+fi

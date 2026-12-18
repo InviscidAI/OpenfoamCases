@@ -1,0 +1,32 @@
+quantity,unit,hood,downdraft,note
+cook_ugm3_at_30s,ug/m3,2.11742,5.58293e-11,"PM2.5 in the cook's breathing zone, 2,790 cells"
+cook_ugm3_at_60s,ug/m3,1.88673,1.06353e-11,"PM2.5 in the cook's breathing zone, 2,790 cells"
+cook_ugm3_at_90s,ug/m3,3.00778,6.79323e-12,"PM2.5 in the cook's breathing zone, 2,790 cells"
+cook_ugm3_at_120s,ug/m3,15.0364,8.56218e-11,"PM2.5 in the cook's breathing zone, 2,790 cells"
+cook_ugm3_min_0_120s_writes,ug/m3,0,0,"over the 601 writes, 0.2 s apart"
+cook_ugm3_max_0_120s_writes,ug/m3,25.3076,1.38219e-10,"over the 601 writes, 0.2 s apart"
+cook_ugm3_max_time_writes,s,40.6,80.6,
+cook_ugm3_max_every_step,ug/m3,25.309,1.38317e-10,over every time step
+cook_ugm3_max_time_every_step,s,40.55,80.5333,
+cook_mean_first_over_1_ugm3,s,1.65,,empty: never
+breathing_cell_max_ugm3,ug/m3,710.229,4.82557e-08,"the highest single breathing-zone cell, every step"
+taken_pct_at_30s,%,94.6183,99.1562,"of the smoke released so far, out of the extract (and in the shaft)"
+taken_pct_at_60s,%,97.0904,99.549,"of the smoke released so far, out of the extract (and in the shaft)"
+taken_pct_at_90s,%,97.8709,99.6657,"of the smoke released so far, out of the extract (and in the shaft)"
+taken_pct_at_120s,%,98.4897,99.7618,"of the smoke released so far, out of the extract (and in the shaft)"
+released_mg_at_120s,mg,3,3,
+taken_mg_at_120s,mg,2.95469,2.99285,
+room_mg_at_120s,mg,0.0371384,0.00711651,"in the kitchen's air, outside the canopy and the shaft"
+canopy_mg_at_120s,mg,0.00827266,0,"inside the canopy, below its filter top"
+shaft_mg_at_120s,mg,0,0.000612078,inside the vent's shaft
+closure_pct_at_120s,%,-0.00343497,0.000955028,"released - extracted - stored, of released"
+extract_m3s_at_120s,m3/s,0.152306,0.152306,net out through the extract patch
+extract_gross_in_m3s_max_after_1s,m3/s,0,0,back in through the extract patch
+makeup_in_m3s_at_120s,m3/s,0.15021,0.149823,
+makeup_out_m3s_max,m3/s,0.000168426,0.000165265,
+Umax_ms,m/s,1.61595,7.58283,every step
+Tmax_K,K,589.587,671.435,the source layer over the pan
+Tmin_K,K,293.13,293.121,
+steps,,2409,16140,
+deltaT_min_s,s,0.00606061,0.00606061,
+deltaT_max_s,s,0.05,0.0342857,
