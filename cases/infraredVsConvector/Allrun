@@ -1,0 +1,76 @@
+#!/bin/bash
+# A 1000 W convector heater against a 1000 W infrared panel, each under the window of the same cold living room, from
+# rest at 16 C with 0 C outdoors, 0-900 s. A 2-D vertical section 4.8 m deep and 2.4 m tall (buoyantPimpleFoam,
+# perfect gas, k-omega SST with buoyancy, fvDOM radiation in 32 directions), with walls, floor and ceiling that store
+# heat (radLayerWall, compiled from src/), a single-glazed window losing heat to outdoors, and a seated person's
+# operative temperature monitored every step.
+#
+#   ./Allrun convector|panel [nProcs]
+#   ./Allrun --setup-only convector|panel [nProcs]
+#
+# convector     the convector under the window: a hot element in a 9.8 cm deep channel, a warm front sheet
+# panel         the panel on the wall under the window: an 8-layer aluminium face that radiates and convects
+# nProcs        MPI ranks; default what the solved runs used: 2 (scotch, collated)
+# --setup-only  compiles the wall library, writes the mesh and the run, checks the mesh and stops before the
+#               radiation start (the next step already runs the solver, for one 0.001 s step)
+#
+# scripts/make_mesh.py writes runs/<run>/constant/polyMesh straight (no blockMesh); scripts/make_case.py writes 0/,
+# constant/ and system/ from scripts/design.json and template/; scripts/radiation_start.py solves the start's
+# radiation with the walls held at their start temperatures and copies G, qr and the rays into 0/. The solve
+# compiles the coded monitor (monitor105) at its start. When both runs have solved, scripts/extract_results.py
+# writes results/.
+cd "${0%/*}" || exit 1
+set -euo pipefail
+command -v buoyantPimpleFoam > /dev/null || { echo "source OpenFOAM's etc/bashrc first (v2512)" >&2; exit 1; }
+python3 -c "import numpy" 2> /dev/null || { echo "python3 needs NumPy" >&2; exit 1; }
+
+setupOnly=false
+if [ "${1:-}" = "--setup-only" ]; then setupOnly=true; shift; fi
+run=${1:-}
+case "$run" in
+  convector|panel) ;;
+  *) echo "usage: $0 [--setup-only] convector|panel [nProcs]" >&2; exit 2 ;;
+esac
+nproc=${2:-2}
+
+wmake libso src/radLayerWall105 > log.wmake.radLayerWall105 2>&1 \
+  || { echo "the wall library did not compile, see log.wmake.radLayerWall105" >&2; exit 1; }
+
+r=runs/$run
+[ -e "$r" ] && { echo "$r exists; remove it first (./Allclean removes runs/)" >&2; exit 1; }
+mkdir -p "$r"
+python3 scripts/make_mesh.py "$run" "$r" > "$r/log.make_mesh"
+python3 scripts/make_case.py "$run" "$r" > /dev/null
+(
+  cd "$r"
+  [ "$nproc" = 2 ] || foamDictionary -entry numberOfSubdomains -set "$nproc" system/decomposeParDict > /dev/null
+  checkMesh -allGeometry -allTopology > log.checkMesh 2>&1
+  grep -q 'Mesh OK' log.checkMesh || { echo "$r: checkMesh failed, see log.checkMesh" >&2; exit 1; }
+  grep -E '^ +cells:' log.checkMesh
+)
+if $setupOnly; then echo "set up, not solved: $r"; exit 0; fi
+
+# ---- the start's radiation, then the t = 0 section and wall surfaces
+python3 scripts/radiation_start.py "$r" "$nproc"
+(
+  cd "$r"
+  postProcess -dict system/initialSurfaces -time 0 -fields '(T U G qr)' > log.postProcess.initialSurfaces 2>&1
+  find postProcessing -path '*/0/*.vtp' -exec gzip -f {} +
+  if [ "$nproc" -gt 1 ]; then decomposePar -force -fileHandler collated > log.decomposePar 2>&1; fi
+)
+
+# ---- 0-900 s
+(
+  cd "$r"
+  if [ "$nproc" -gt 1 ]; then
+    mpirun -np "$nproc" buoyantPimpleFoam -parallel -fileHandler collated > log.buoyantPimpleFoam 2>&1
+  else
+    buoyantPimpleFoam > log.buoyantPimpleFoam 2>&1
+  fi
+  grep -q '^End' log.buoyantPimpleFoam || { echo "$r: the solve did not end, see log.buoyantPimpleFoam" >&2; exit 1; }
+)
+echo "solved: $r"
+solved() { [ -f "runs/$1/log.buoyantPimpleFoam" ] && grep -q '^End' "runs/$1/log.buoyantPimpleFoam"; }
+if solved convector && solved panel; then
+  python3 scripts/extract_results.py runs results
+fi

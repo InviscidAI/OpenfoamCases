@@ -1,0 +1,13 @@
+infraredVsConvector: a 1000 W convector against a 1000 W infrared panel, from rest at 16 C, 0 C outdoors, 0-900 s
+
+the seated person's operative temperature, C (F)   convector          panel
+  at   0 s                                         16.17 ( 61.1)     17.12 ( 62.8)
+  at 300 s                                         17.25 ( 63.1)     17.55 ( 63.6)
+  at 600 s                                         18.25 ( 64.9)     18.08 ( 64.5)
+  at 900 s                                         18.84 ( 65.9)     18.47 ( 65.2)
+  the convector first overtakes at 466.7 s; 0 later crossings
+
+at 900 s                                         convector          panel
+  the seat's air / mean radiant temperature, C   20.53 / 17.14      17.83 / 19.10
+  the room's mean air temperature, C             21.53              18.40
+  heat budget closure, 30-900 s                  0.133%             0.033%

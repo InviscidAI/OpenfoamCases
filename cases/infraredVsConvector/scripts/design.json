@@ -1,0 +1,230 @@
+{
+ "units": "m, K; per metre of the room's width",
+ "room": {
+  "x": [
+   0.0,
+   4.8
+  ],
+  "y": [
+   0.0,
+   2.4
+  ],
+  "width_out_of_plane": 3.6,
+  "T_start_K": 289.15,
+  "T_out_K": 273.15
+ },
+ "glass": {
+  "x": 0.0,
+  "y": [
+   0.95,
+   2.1
+  ],
+  "h_out": 4.40251572327044,
+  "Ta": 273.15,
+  "emissivity": 0.837,
+  "nLayers": 0,
+  "note": "radLayerWall with nLayers 0, a film h to 0 C outdoors; the solver adds the inside film"
+ },
+ "outside_wall": {
+  "x": 0.0,
+  "y": [
+   [
+    0.0,
+    0.95
+   ],
+   [
+    2.1,
+    2.4
+   ]
+  ],
+  "U_real": 2.0483081506703558,
+  "T_start_C": 11.739519046605661,
+  "layer": {
+   "thickness": 0.05,
+   "conductivity": 0.5,
+   "rhoCp": 1300000.0
+  },
+  "note": "storing plaster layer, adiabatic back, starting at the face temperature its U gives"
+ },
+ "floor": {
+  "thickness": 0.019,
+  "conductivity": 0.106,
+  "rhoCp": 1237411.2,
+  "emissivity": 0.9,
+  "note": "72's wood floor"
+ },
+ "ceiling": {
+  "thickness": 0.0127,
+  "conductivity": 0.1587,
+  "rhoCp": 723991.0,
+  "emissivity": 0.9,
+  "note": "72's gypsum"
+ },
+ "inner_wall": {
+  "x": 4.8,
+  "thickness": 0.05,
+  "conductivity": 0.5,
+  "rhoCp": 1300000.0,
+  "emissivity": 0.9
+ },
+ "power": {
+  "P_W": 1000.0,
+  "per_metre_W": 277.77777777777777
+ },
+ "panel": {
+  "x": [
+   0.0,
+   0.05
+  ],
+  "y": [
+   0.2,
+   0.8
+  ],
+  "width": 1.55,
+  "height": 0.6,
+  "depth": 0.05,
+  "mass": 18.0,
+  "cp": 900.0,
+  "y0": 0.2,
+  "eps": 0.95,
+  "model": "Herschel Select XLS1100W, landscape, aluminium face 600 x 1550 mm, 16 mm thick, 50 mm from the wall",
+  "q_face_W_m2": 462.962962962963,
+  "face_Q_W_per_m": 277.77777777777777,
+  "layer": {
+   "thickness": 0.016,
+   "conductivity": 200.0,
+   "rhoCp": 1088709.677419355
+  },
+  "T_start_K": 332.6259382245239,
+  "note": "front face x 0.05 heated; edges and back adiabatic"
+ },
+ "convector": {
+  "x": [
+   0.0,
+   0.108
+  ],
+  "y": [
+   0.15,
+   0.58
+  ],
+  "width": 0.62,
+  "height": 0.43,
+  "depth": 0.108,
+  "y0": 0.15,
+  "mass": 5.9,
+  "radiant_share": 0.1,
+  "model": "Dimplex PLX100E, 1.00 kW, finned sheathed element, inlet slots in the base, louvred outlet at the top front",
+  "channel": {
+   "x": [
+    0.0,
+    0.098
+   ],
+   "y": [
+    0.15,
+    0.57
+   ],
+   "note": "air; open at its base y 0.15 (the inlet slots)"
+  },
+  "front_sheet": {
+   "x": [
+    0.098,
+    0.108
+   ],
+   "y": [
+    0.15,
+    0.53
+   ],
+   "room_face_Q_W_per_m": 55.55555555555556,
+   "note": "solid; its room face (x 0.108) gives a fifth of the power, its channel side adiabatic"
+  },
+  "grille": {
+   "x": 0.108,
+   "y": [
+    0.53,
+    0.57
+   ],
+   "note": "open, the outlet at the top front"
+  },
+  "lid": {
+   "x": [
+    0.0,
+    0.108
+   ],
+   "y": [
+    0.57,
+    0.58
+   ],
+   "note": "solid, adiabatic"
+  },
+  "element": {
+   "x": [
+    0.01,
+    0.088
+   ],
+   "y": [
+    0.2,
+    0.3
+   ],
+   "Q_W_per_m": 222.22222222222223,
+   "note": "porous zone with a fixed heat source; resistance as 72's convector fins"
+  }
+ },
+ "person": {
+  "x": 2.4,
+  "seat_y": 0.45,
+  "sensor_heights": [
+   0.1,
+   0.6,
+   1.1
+  ],
+  "weights": [
+   1,
+   2,
+   1
+  ],
+  "note": "drawn, not meshed; operative temperature (T_air + T_mrt)/2, T_mrt = (G/(4 sigma))^0.25"
+ },
+ "radiant_check": {
+  "real": {
+   "face_C": 99.83598932649872,
+   "conv_W_m2": 409.2970824391085,
+   "rad_W_m2": 665.9717347651925,
+   "radiant_share": 0.619353713331629
+  },
+  "section": {
+   "face_C": 59.4759382245239,
+   "conv_W_m2": 180.11991590359702,
+   "rad_W_m2": 282.843047059366,
+   "radiant_share": 0.6109409816482305
+  },
+  "at_person": {
+   "0.1": {
+    "share_3d": 0.01212978475100967,
+    "mrt_rise_3d": 1.462188629402533,
+    "share_2d": 0.039307473083659124,
+    "mrt_rise_2d": 2.0067327959182535,
+    "ratio_2d_to_3d": 1.3724171803594365
+   },
+   "0.6": {
+    "share_3d": 0.012595558560487696,
+    "mrt_rise_3d": 1.5178971288628418,
+    "share_2d": 0.040345576433896836,
+    "mrt_rise_2d": 2.0591706865643005,
+    "ratio_2d_to_3d": 1.356594361639621
+   },
+   "1.1": {
+    "share_3d": 0.011551163874102153,
+    "mrt_rise_3d": 1.3929384973267815,
+    "share_2d": 0.03800214381317481,
+    "mrt_rise_2d": 1.9407562398072855,
+    "ratio_2d_to_3d": 1.3932820749314008
+   }
+  },
+  "seated_mean": {
+   "mrt_rise_3d": 1.4727303461137495,
+   "mrt_rise_2d": 2.016457602213535,
+   "ratio": 1.369196749109283,
+   "note": "ISO 7726 seated weights 1:2:1 at 0.1, 0.6 and 1.1 m"
+  }
+ }
+}

@@ -1,0 +1,60 @@
+monitor105
+{
+ type coded; libs (utilityFunctionObjects); name monitor105;
+ executeControl timeStep; executeInterval 1; writeControl none;
+ codeInclude
+ #{
+ #include "fvCFD.H"
+ #include "IStringStream.H"
+ #include "OStringStream.H"
+ #include "turbulentFluidThermoModel.H"
+ #include <fstream>
+ #include <iomanip>
+ #include <algorithm>
+ #};
+ codeOptions
+ #{
+ -I$(LIB_SRC)/TurbulenceModels/turbulenceModels/lnInclude -I$(LIB_SRC)/TurbulenceModels/compressible/lnInclude -I$(LIB_SRC)/transportModels/compressible/lnInclude -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude -I$(LIB_SRC)/thermophysicalModels/specie/lnInclude
+ #};
+ codeLibs
+ #{
+ -lfluidThermophysicalModels -lcompressibleTurbulenceModels
+ #};
+ codeExecute
+ #{
+ const fvMesh& m=mesh();
+ if(!m.foundObject<volScalarField>("h") || !m.foundObject<volScalarField>("G"))return true;
+ const auto& T=m.lookupObject<volScalarField>("T"); const auto& p=m.lookupObject<volScalarField>("p"); const auto& rho=m.lookupObject<volScalarField>("rho"); const auto& h=m.lookupObject<volScalarField>("h"); const auto& G=m.lookupObject<volScalarField>("G"); const auto& qr=m.lookupObject<volScalarField>("qr"); const auto& U=m.lookupObject<volVectorField>("U"); const auto& phi=m.lookupObject<surfaceScalarField>("phi");
+ const auto& turb=m.lookupObject<compressible::turbulenceModel>("turbulenceProperties");const auto alpha=turb.alphaEff();
+ const wordList walls({WALL_NAMES});
+ scalarList data(52+6*walls.size(),0);scalar tmin=GREAT,tmax=-GREAT;vector minAt(Zero),maxAt(Zero);
+ const scalar R=8314.46261815324/28.96;
+ forAll(T,i){const vector c=m.C()[i];scalar v=m.V()[i],tr=pow(max(G[i],scalar(0))/(4*5.670374419e-8),.25);
+ data[0]+=v;data[1]+=v*T[i];data[2]+=rho[i]*v;data[3]+=(1005-R)/R*p[i]*v;data[4]+=rho[i]*h[i]*v;data[5]+=.5*rho[i]*magSqr(U[i])*v;data[6]+=rho[i]*9.81*c.y()*v;
+ label band=c.y()<.1?0:(c.y()<1.2?1:(c.y()<2?2:3));data[7+2*band]+=v;data[8+2*band]+=v*T[i];
+ for(label j=0;j<3;j++){scalar yc=.1+.5*j;if(c.x()>2.3&&c.x()<2.5&&c.y()>yc-.05&&c.y()<yc+.05){label k=15+4*j;data[k]+=v;data[k+1]+=v*T[i];data[k+2]+=v*tr;data[k+3]+=v*mag(U[i]);}}
+ if(c.x()<.098&&c.y()>.3&&c.y()<.57){data[27]+=v;data[28]+=v*T[i];}
+ if(T[i]<tmin){tmin=T[i];minAt=c;}if(T[i]>tmax){tmax=T[i];maxAt=c;}
+ }
+ const auto rf=fvc::interpolate(rho);const auto tf=fvc::interpolate(T);
+ auto grille=[&](const vector& c,const vector& sf,scalar flux,scalar temp,scalar wt){if(mag(c.x()-.108)<1e-8&&c.y()>.53&&c.y()<.57&&mag(sf.x())>SMALL){scalar md=flux*(sf.x()>0?1:-1)*wt;if(md>0){data[29]+=md;data[30]+=md*temp;}else data[31]-=md;}};
+ forAll(m.neighbour(),f)grille(m.Cf()[f],m.Sf()[f],phi[f],tf()[f],1);
+ forAll(m.boundary(),b){const auto& patch=m.boundary()[b];if(patch.type()=="empty")continue;if(patch.coupled()){forAll(patch,j)grille(m.Cf().boundaryField()[b][j],m.Sf().boundaryField()[b][j],phi.boundaryField()[b][j],tf().boundaryField()[b][j],.5);continue;}
+ forAll(walls,k)if(patch.name()==walls[k]){label off=52+6*k;const auto& tp=T.boundaryField()[b];const auto& a=m.magSf().boundaryField()[b];scalarField conv(alpha().boundaryField()[b]*h.boundaryField()[b].snGrad()*a);forAll(tp,j){data[off]+=a[j];data[off+1]+=a[j]*tp[j];data[off+2]+=conv[j];data[off+3]-=qr.boundaryField()[b][j]*a[j];}
+ OStringStream os;tp.write(os);IStringStream is(os.str());dictionary d(is);label n=d.getOrDefault<label>("nLayers",0);scalar ti=d.getOrDefault<scalar>("Tinit",289.15),cap=n?d.get<scalar>("rhoCp")*d.get<scalar>("thickness")/n:0;for(label l=0;l<n;l++){scalarField layer("layer"+Foam::name(l),d,patch.size());forAll(layer,j)data[off+4]+=cap*a[j]*(layer[j]-ti);}
+ scalar film=d.getOrDefault<scalar>("h",0),ta=d.getOrDefault<scalar>("Ta",0);forAll(tp,j)data[off+5]+=film*a[j]*(tp[j]-ta);
+ }}
+ scalar globalMin=tmin,globalMax=tmax;reduce(globalMin,minOp<scalar>());reduce(globalMax,maxOp<scalar>());if(tmin>globalMin)minAt=Zero;if(tmax<globalMax)maxAt=Zero;reduce(minAt,sumOp<vector>());reduce(maxAt,sumOp<vector>());
+ forAll(data,i)reduce(data[i],sumOp<scalar>());
+ const auto fluxsum=fvc::surfaceSum(mag(phi));std::vector<std::pair<scalar,label>> order;forAll(T,i)order.push_back({.5*m.time().deltaTValue()*fluxsum()[i]/(rho[i]*m.V()[i]),i});std::partial_sort(order.begin(),order.begin()+min(label(10),T.size()),order.end(),[](const auto&a,const auto&b){return a.first>b.first;});
+ fileName dir=m.time().globalPath()/"postProcessing/monitor105";if(Pstream::master())mkDir(dir);Pstream::barrier(Pstream::worldComm);
+ static bool first=true;
+ if(Pstream::master()){
+ std::ofstream o((dir/"monitor.csv").c_str(),first?std::ios::out:std::ios::app);o<<std::setprecision(14);
+ if(first){o<<"t,dt,wall_s,cpu_s,volume,volumeT,mass,internalEnergy,enthalpy,kineticEnergy,potentialEnergy";for(label j=0;j<4;j++)o<<",band"<<j<<"V,band"<<j<<"VT";for(label j=0;j<3;j++)o<<",box"<<j<<"V,box"<<j<<"VT,box"<<j<<"Vmrt,box"<<j<<"Vspeed";o<<",channelV,channelVT,grilleOut_kg_s,grilleOutMT,grilleIn_kg_s";for(label j=32;j<52;j++)o<<",unused"<<j;forAll(walls,k)o<<","<<walls[k]<<"Area,"<<walls[k]<<"AT,"<<walls[k]<<"Conv_W,"<<walls[k]<<"Rad_W,"<<walls[k]<<"Storage_J,"<<walls[k]<<"Film_W";o<<",Tmin,Tmax,TminX,TminY,TmaxX,TmaxY\n";}
+ o<<m.time().value()<<','<<m.time().deltaTValue()<<','<<m.time().elapsedClockTime()<<','<<m.time().elapsedCpuTime();forAll(data,i)o<<','<<data[i];o<<','<<globalMin<<','<<globalMax<<','<<minAt.x()<<','<<minAt.y()<<','<<maxAt.x()<<','<<maxAt.y()<<'\n';
+ }
+ // Local top-ten retained on each rank; postprocessing selects the global ten.
+ std::ofstream co((dir/("courant_rank"+Foam::name(Pstream::myProcNo())+".csv")).c_str(),first?std::ios::out:std::ios::app);co<<std::setprecision(12);if(first)co<<"t,Co,x,y,dx,dy,speed\n";for(label k=0;k<min(label(10),T.size());k++){label i=order[k].second;scalar sx=0,sy=0;for(const label f:m.cells()[i]){sx+=mag(m.faceAreas()[f].x());sy+=mag(m.faceAreas()[f].y());}co<<m.time().value()<<','<<order[k].first<<','<<m.C()[i].x()<<','<<m.C()[i].y()<<','<<2*m.V()[i]/sx<<','<<2*m.V()[i]/sy<<','<<mag(U[i])<<'\n';}first=false;
+ #};
+}
